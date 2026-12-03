@@ -11,7 +11,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use encore::storage::postgres::{Database, Row};
+use encore::storage::postgres::{self, Database, Row};
 use serde::{Deserialize, Serialize};
 
 // The service's database. Encore finds this declaration, provisions the
@@ -117,7 +117,7 @@ fn non_empty(title: String) -> Result<String, ApiError> {
 enum ApiError {
     BadRequest(&'static str),
     NotFound,
-    Database(encore::Error),
+    Database(postgres::Error),
 }
 
 #[derive(Serialize)]
@@ -125,8 +125,8 @@ struct ErrorBody {
     error: &'static str,
 }
 
-impl From<encore::Error> for ApiError {
-    fn from(err: encore::Error) -> Self {
+impl From<postgres::Error> for ApiError {
+    fn from(err: postgres::Error) -> Self {
         Self::Database(err)
     }
 }
@@ -152,7 +152,8 @@ async fn main() {
     encore::initialize();
     // `log` records print in Encore's log format, for `encore run` and the
     // dashboard to show.
-    encore::log::init();
+    log::set_logger(encore::telemetry::log::logger()).expect("install logger");
+    log::set_max_level(log::LevelFilter::Info);
 
     let todos = Router::new()
         .route("/todos", get(list_todos).post(create_todo))
