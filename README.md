@@ -1,162 +1,105 @@
 <p align="center" dir="auto">
 <a href="https://encore.dev"><img src="https://user-images.githubusercontent.com/78424526/214602214-52e0483a-b5fc-4d4c-b03e-0b7b23e012df.svg" width="160px" alt="encore icon"></img></a><br/><br/>
 <b>Encore Templates</b><br/>
-Templates to help you build backend applications with <a href="https://github.com/encoredev/encore">Encore</a>.
+Service templates for the <a href="https://github.com/encoredev/encore">Encore</a> Cloud SDK, in TypeScript, Go, Python and Rust.
 </p>
 
-## Template types
+Each template is one service that `encore service new` adds to an existing Encore app. They
+live in [`services/`](services), one directory per template, and the directory's name is the
+template's id.
 
-This repo contains three types of templates:
-
-- **Starters:** Runnable Encore applications to use as they are or to take inspiration from.
-- **Bits:** Small re-usable parts solving common development patterns or integrating Encore applications with
-  third-party APIs and services.
-- **Services:** Single services to add to an existing app with `encore service new`. See [services](services).
-
-## Prerequisite: Install Encore
-
-If this is the first time you're using Encore, you first need to install the CLI that runs the local development
-environment. Use the appropriate command for your system:
+## Install Encore
 
 - **macOS:** `brew install encoredev/tap/encore`
 - **Linux:** `curl -L https://encore.dev/install.sh | bash`
 - **Windows:** `iwr https://encore.dev/install.ps1 | iex`
 
-## Starters
+## Add a service from a template
 
-Create a local app from a template by running:
+Run this in your app:
 
 ```bash
-encore app create [app-name] --example=[folder-name]
+encore service new billing
 ```
 
-E.g. `encore app create my-app --example=ts/hello-world`
+In a terminal, this opens a picker with a tab per category, a language filter, a search over
+the templates' descriptions, and a preview of the files each one adds. To skip the picker,
+name a template, or describe the service and take the best match:
 
-### TypeScript starters
+```bash
+encore service new billing --template typescript-stripe
+encore service new billing --describe "accept card payments"
+```
 
-| Name                                                             | Description                                                                                                              | Primitives                                                             |
-|------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
-| [ts/hello-world](ts/hello-world)                                 | REST API Starter                                                                                                         | APIs                                                                   |
-| [ts/saas-starter](ts/saas-starter)                               | SaaS Starter (Encore.ts backend, Next.js frontend, Clerk, Stripe)                                                        | Microservices, APIs, Auth, SQL, Frontend
-| [ts/mcp-example](ts/mcp-example)                                 | MCP Server Starter (build your own MCP server)
-| [ts/ai-chat](ts/ai-chat)                                         | LLM chat application which let's you create and chat with personalized bots. Integrates with OpenAI, Anthropic and Slack | Microservices, APIs, SQL Database, Pub/Sub, External Requests, Configs |
-| [ts/streaming](ts/streaming)                                     | Examples of the different WebSocket Streaming APIs                                                                       | Streaming API, Static Endpoint, Frontend                               |
-| [ts/react-starter](ts/react-starter)                             | Encore + React Web App Starter                                                                                           | APIs, Frontend                                                         |
-| [ts/nextjs-starter](ts/nextjs-starter)                           | Encore + Next.js Web App Starter                                                                                         | Microservices, APIs, Frontend                                          |
-| [https://github.com/encoredev/nextjs-starter/](nextjs-starter) † | Encore + Next.js Web App Starter (separate dependencies)                                                                 | Microservices, APIs, Frontend                                          |
-| [ts/graphql](ts/graphql)                                         | Apollo GraphQL Server Starter                                                                                            | APIs, GraphQL                                                          |
-| [ts/streaming-chat](ts/streaming-chat)                           | Simple Chat app using the Streaming API to create a WebSocket stream                                                     | Streaming API, Static Endpoint, Frontend                               |
-| [ts/simple-event-driven](ts/simple-event-driven)                 | Simple Event-Driven Application                                                                                          | Microservices, SQL Database, Pub/Sub, Secrets                          |
-| [ts/uptime](ts/uptime)                                           | Event-Driven Architecture Starter (Uptime Monitor)                                                                       | Microservices, SQL Databases, Pub/Sub, Cron Jobs                       |
-| [ts/gpt-functions](ts/gpt-functions)                             | ChatGPT Functions with Encore Example                                                                                    | APIs                                                                   |
-| [ts/url-shortener](ts/url-shortener)                             | Basic url shortener                                                                                                      | APIs, SQL Database                                                     |
-| [ts/nestjs](ts/nestjs)                                           | Encore + NestJS Example                                                                                                  | APIs, SQL Database, Auth                                               |
-| [ts/slack-bot](ts/slack-bot)                                     | Slack Bot Starter                                                                                                        | APIs, Raw Endpoint                                                     |
-| [ts/auth0-react-sdk](ts/auth0-react-sdk)                         | Auth0 React SDK Authentication + Encore Example                                                                          | APIs, Auth, Frontend                                                   |
-| [ts/clerk](ts/clerk)                                             | Clerk React SDK Authentication + Encore Example                                                                          | APIs, Auth, Frontend                                                   |
-| [ts/supabase](ts/supabase)                                       | Supabase Authentication + Encore Example                                                                                 | APIs, Auth, Frontend                                                   |
-| [ts/elevenlabs](ts/elevenlabs)                                   | ElevenLabs AI Speech SDK + Encore Example                                                                                | APIs, Raw Endpoints, Frontend                                          |
-| [ts/sequelize](ts/sequelize)                                     | Encore + Sequelize TypeScript Example                                                                                    | APIs, SQL Database                                                     |
-| [ts/drizzle](ts/drizzle)                                         | Encore + Drizzle TypeScript Example                                                                                      | APIs, SQL Database                                                     |
-| [ts/knex](ts/knex)                                               | Encore + Knex TypeScript Example                                                                                         | APIs, SQL Database                                                     |
-| [ts/prisma](ts/prisma)                                           | Encore + Prisma TypeScript Example                                                                                       | APIs, SQL Database                                                     |
-| [ts/expressjs-migration](ts/expressjs-migration)                 | Express.js migration guide examples                                                                                      | APIs, Raw Endpoints, Auth, Databases                                   |
-| [ts/file-upload](ts/file-upload)                                 | Upload files from frontend example                                                                                       | Raw Endpoints                                                          |
-| [ts/static-files](ts/static-files)                               | Serving static files example                                                                                             | Static Endpoints                                                       |
-| [ts/middleware](ts/middleware)                                   | Rate limiting and Authorization middleware examples                                                                      | APIs, Auth, Middleware                                                 |
-| [ts/template-engine](ts/template-engine)                         | Using a templating engine                                                                                                | Raw Endpoints, Static Endpoints                                        |
-| [ts/ai-agent-api](ts/ai-agent-api)                               | AI Agent API Backend with Claude                                                                                         | Microservices, APIs, SQL Database, Secrets                             |
-| [ts/multi-service-saas](ts/multi-service-saas)                   | Multi-Service SaaS Backend Starter                                                                                       | Microservices, APIs, SQL Database, Pub/Sub                             |
-| [ts/webhook-processor](ts/webhook-processor)                     | Webhook Processor with Pub/Sub fan-out                                                                                   | Microservices, APIs, SQL Database, Pub/Sub, Secrets                    |
-| [ts/langfuse-openrouter](ts/langfuse-openrouter)                 | LangFuse + OpenRouter AI Starter                                                                                         | APIs, SQL Database, Secrets                                            |
-| [ts/daytona](ts/daytona)                                         | Daytona AI Agent Infrastructure Starter                                                                                  | APIs, Secrets                                                          |
-| [ts/bird-sms-reminders](ts/bird-sms-reminders)                   | Bird SMS Appointment Reminder Example                                                                                    | APIs, SQL Database, Pub/Sub, Cron Jobs, Secrets, Raw Endpoints          |
-| [ts/surrealdb-agent-memory](ts/surrealdb-agent-memory)           | Durable AI agent memory with SurrealDB vector search and graph relationships                                             | APIs, Pub/Sub, Cron Jobs, Secrets                                       |
-| [ts/resend](ts/resend)                                           | Resend Email Integration Example                                                                                         | APIs, Secrets                                                          |
-| [ts/betterauth](ts/betterauth)                                   | BetterAuth Authentication Example                                                                                        | APIs, Auth, SQL Database                                               |
-| [ts/autumn](ts/autumn)                                           | Autumn Billing Integration Example                                                                                       | APIs, Secrets                                                          |
-| [ts/polar](ts/polar)                                             | Polar Payment Integration Example                                                                                        | APIs, Secrets                                                          |
-| [ts/polar-file-sharing](ts/polar-file-sharing)                   | Polar File Sharing Example                                                                                               | APIs, Secrets                                                          |
-| [ts/clerk-simple](ts/clerk-simple)                               | Simple Clerk Authentication Example                                                                                      | APIs, Auth                                                             |
-| [ts/replicate-image-generator](ts/replicate-image-generator)     | Replicate Image Generator Example                                                                                        | APIs, Secrets                                                          |
-| [ts/socket-io](ts/socket-io)                                     | Socket.IO Real-time Communication Example                                                                                | APIs, Raw Endpoints                                                    |
-| [ts/inbound](ts/inbound)                                         | Inbound Webhook Handler Example                                                                                          | APIs, Raw Endpoints                                                    |
+`encore service new` fills in the service's name, adds the dependencies and installs them.
+Then it prints the secrets the service needs. Each template's `README.md` lists its routes and
+any other setup step.
 
-### Go starters
+## Templates
 
-| Name                                       | Description                                                                                                                         | Primitives                                                                                  |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [hello-world](hello-world)                 | REST API Starter                                                                                                                    | APIs                                                                                        |
-| [sql-database](sql-database)               | PostgreSQL database Starter                                                                                                         | APIs, SQL Database                                                                          |
-| [ai-chat](ai-chat)                         | LLM chat room application which let's you create and chat with personalized bots. Integrates with OpenAI, Gemini, Slack and Discord | Microservices, APIs, SQL Database, Pub/Sub, Cron Jobs, Frontend, External Requests, Configs |
-| [assembly-ai](assemblyai-starter)          | AssemblyAI Starter - Conversational Intelligence app that lets you upload and transcribe voice data.                                | APIs, SQL Database, Frontend, External Requests, Configs                                    |
-| [slack-bot](slack-bot)                     | Slack Bot Starter                                                                                                                   | APIs, Webhooks                                                                              |
-| [trello-clone](trello-clone)               | Microservices Starter (Trello Clone)                                                                                                | Microservices, APIs, SQL Database                                                           |
-| [uptime](uptime)                           | Event-Driven Architecture Starter (Uptime Monitor)                                                                                  | Microservices, SQL Databases, Pub/Sub, Cron Jobs                                            |
-| [graphql](graphql)                         | GraphQL Server Starter                                                                                                              | APIs, SQL Database, GraphQL                                                                 |
-| [url-shortener](url-shortener)             | Basic url shortener                                                                                                                 | APIs, SQL Database                                                                          |
-| [sqlc-database](sqlc-database)             | Simple sqlc implementation                                                                                                          | APIs, SQL Database                                                                          |
-| [next-starter](nextjs-starter)             | Next.js + Encore Web App Starter                                                                                                    | APIs, Auth, Frontend                                                                        |
-| [next-auth0-starter](nextjs-auth0-starter) | Next.js + Auth0 + Encore Web App Starter                                                                                            | Microservices, APIs, Auth, Frontend                                                         |
-| [react-starter](react-starter)             | React + Encore Web App Starter                                                                                                      | APIs, Auth, Frontend                                                                        |
-| [booking-system](booking-system)           | Appointment Booking System Starter using data scrubbing and sqlc                                                                    | Microservices, APIs, Auth, SQL Database, Frontend                                           |
-| [meeting-notes](meeting-notes)             | Meeting Notes App deployed to GitHub Pages                                                                                          | APIs, SQL Database, External Requests                                                       |
-| [auth0](auth0)                             | Auth0 Authentication + React + Encore Example                                                                                       | APIs, Auth, Frontend                                                                        |
-| [auth0-react-sdk](auth0-react-sdk)         | Auth0 React SDK Authentication + Encore Example                                                                                     | APIs, Auth, Frontend                                                                        |
-| [clerk](clerk)                             | Clerk React SDK Authentication + Encore Example                                                                                     | APIs, Auth, Frontend                                                                        |
-| [firebase-auth](firebase-auth)             | Firebase Authentication + Encore Example                                                                                            | APIs, Auth, Frontend                                                                        |
-| [logto-react-sdk](logto-react-sdk)         | Logto React SDK Authentication + Encore Example                                                                                     | APIs, Auth, Frontend                                                                        |
-| [clerk-remix](clerk-remix)                 | Clerk + Remix Authentication Example                                                                                                | APIs, Auth, Frontend                                                                        |
-| [websocket-echo-server](websocket-echo-server) | WebSocket Echo Server Example                                                                                                  | APIs, Raw Endpoints                                                                         |
-| [adk-agent](adk-agent)                     | ADK agent: Google ADK Go agent with Postgres sessions, tools, Pub/Sub and cron                                                      | Microservices, APIs, SQL Database, Pub/Sub, Cron Jobs                                       |
+The categories are the picker's tabs:
 
-† = Cannot be installed using `encore app create --example`, create an empty app and clone the repo instead.
+- **integration:** a third-party service, such as Stripe, Resend, Slack, Clerk or Sentry.
+- **framework:** a web framework or library, such as Fastify, Next.js, FastAPI or Axum.
+- **demo:** shows what Encore itself does, such as Postgres, Pub/Sub, cron or object storage.
 
-## Bits
+### TypeScript
 
-### Go Bits
+| Template | Category | Description |
+| -- | -- | -- |
+| [`typescript-clerk`](services/typescript-clerk) | integration | Clerk Authentication |
+| [`typescript-fastify`](services/typescript-fastify) | framework | Fastify REST API with Postgres |
+| [`typescript-file-upload`](services/typescript-file-upload) | demo | File Uploads |
+| [`typescript-hello-world`](services/typescript-hello-world) | demo | Hello World |
+| [`typescript-nextjs`](services/typescript-nextjs) | framework | Next.js app with Postgres |
+| [`typescript-prisma`](services/typescript-prisma) | framework | Prisma REST API |
+| [`typescript-resend`](services/typescript-resend) | integration | Transactional Email with Resend |
+| [`typescript-sentry`](services/typescript-sentry) | integration | Sentry Error Tracking |
+| [`typescript-signup-events`](services/typescript-signup-events) | demo | User Signups with Welcome Emails |
+| [`typescript-slack-bot`](services/typescript-slack-bot) | integration | Slack Bot (cowsay) |
+| [`typescript-stripe`](services/typescript-stripe) | integration | Stripe Checkout Payments |
+| [`typescript-todo-api`](services/typescript-todo-api) | demo | Todo REST API |
+| [`typescript-uptime-monitor`](services/typescript-uptime-monitor) | demo | Uptime Monitor |
+| [`typescript-url-shortener`](services/typescript-url-shortener) | demo | URL Shortener |
+| [`typescript-webhook-processor`](services/typescript-webhook-processor) | demo | Webhook Processor |
 
-The [bits](bits) sub-folder contains reusable code samples that can be copied directly into your own application.
+### Go
 
-| Name                          | Description                                                                          | Primitives             | Requirements                                                                              |
-|-------------------------------|--------------------------------------------------------------------------------------|------------------------|-------------------------------------------------------------------------------------------|
-| [elevenlabs](bits/elevenlabs) | Getting text to speech from [ElevenLabs](https://elevenlabs.io/) generative voice AI | APIs, Secrets          | [ElevenLabs API key](https://docs.elevenlabs.io/api-reference/quick-start/authentication) |
-| [pexels](bits/pexels)         | Searching and retrieving photos and videos from [Pexels](https://www.pexels.com/)    | APIs, Secrets          | [Pexels API key](https://www.pexels.com/api/)                                             |
-| [sendgrid](bits/sendgrid)     | Asynchronous sending emails via [SendGrid](https://sendgrid.com/)                    | APIs, Secrets, Pub/Sub | [SendGrid API key](https://docs.sendgrid.com/ui/account-and-settings/api-keys)            |
+| Template | Category | Description |
+| -- | -- | -- |
+| [`go-hello-world`](services/go-hello-world) | demo | Hello World |
+| [`go-slack-bot`](services/go-slack-bot) | integration | Slack Bot (cowsay) |
+| [`go-todo-api`](services/go-todo-api) | demo | Todo REST API |
+| [`go-uptime-monitor`](services/go-uptime-monitor) | demo | Uptime Monitor |
+| [`go-url-shortener`](services/go-url-shortener) | demo | URL Shortener |
+| [`go-webhook-processor`](services/go-webhook-processor) | demo | Webhook Processor |
 
-## Contribute your templates
+### Python
 
-Contribute a template by submitting a Pull Request to
-the [Open Source Examples Repo](https://github.com/encoredev/examples): `https://github.com/encoredev/examples`
+| Template | Category | Description |
+| -- | -- | -- |
+| [`python-django`](services/python-django) | framework | Django Notes API |
+| [`python-fastapi`](services/python-fastapi) | framework | FastAPI Notes API |
+| [`python-flask`](services/python-flask) | framework | Flask Notes API |
+| [`python-hello-world`](services/python-hello-world) | demo | Hello World |
 
-### Submitting Starters
+### Rust
 
-Follow these steps to submit a **Starter**:
+| Template | Category | Description |
+| -- | -- | -- |
+| [`rust-axum`](services/rust-axum) | framework | Axum REST API with Postgres |
+| [`rust-hello-world`](services/rust-hello-world) | demo | Hello World |
 
-1. Fork the repo.
-2. Create a new folder in the root directory of the repo, this is where you will place your template. Use a short folder
-   name as your template will be installable via the CLI, like
-   so: `encore app create APP-NAME --example=<TEMPLATE_FOLDER_NAME>`
-3. Include a `README.md` with instructions for how to use the template. We recommend
-   following [this format](https://github.com/encoredev/examples/blob/8c7e33243f6bfb1b2654839e996e9a924dcd309e/uptime/README.md).
+## Contribute a template
 
-Once your Pull Request has been approved, it may be featured on the [Templates page](https://encore.dev/templates) on the Encore website.
+[`services/README.md`](services/README.md) describes how to write a template, and
+[`services/schema.json`](services/schema.json) describes its `meta.json`. To try a template
+before it is merged, point the CLI at your checkout:
 
-### Submitting Bits
+```bash
+ENCORE_SERVICE_TEMPLATES_DIR=path/to/examples/services encore service new billing -t typescript-stripe
+```
 
-Follow these steps to submit your **Bits**:
+## License
 
-1. Fork the repo.
-2. Create a new folder inside the `bits` folder in the repo and place your template inside it. Use a short folder name
-   as your template will soon be installable via the CLI.
-3. Include a `README.md` with instructions for how to use the template.
-
-Once your Pull Request has been approved, it may be featured on the [Templates page](https://encore.dev/templates) on the Encore website.
-
-### Dynamic Encore AppID
-
-In most cases, you should avoid hardcoding an `AppID` in your template's source code. Instead, use the
-notation `{{ENCORE_APP_ID}}`.
-
-When a developer creates an app using the template, `{{ENCORE_APP_ID}}` will be dymically replaced with their new and
-unique `AppID`, meaning they will not need to make any manual code adjustments.
+[MIT](LICENSE)

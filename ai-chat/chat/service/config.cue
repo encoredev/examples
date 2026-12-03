@@ -1,1 +1,0 @@
-InitConversationIntervalMinutes: 20

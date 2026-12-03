@@ -1,6 +1,0 @@
-{
-  "id": "",
-  "lang": "typescript"
-}
-
-
