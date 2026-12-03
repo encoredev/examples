@@ -14,11 +14,11 @@ import (
 	"sdk.encore.dev/v2/storage/postgres"
 )
 
-// The cron job checks every site once an hour. Encore sends a POST for its
-// path when it is due; locally nothing runs it, so POST the path yourself.
-// Encore reads the path from the source, so it is a literal: keep it and the
-// route in main.go the same.
-var _ = cron.NewJob("{{kebab}}-check-all", cron.JobConfig{
+// checkAllJob checks every site once an hour: when it is due, Encore sends a
+// POST for its Path, which main.go routes to checkAll. Locally it doesn't run
+// on its schedule: run `encore cron trigger {{kebab}}-check-all`, or POST the
+// path yourself.
+var checkAllJob = cron.NewJob("{{kebab}}-check-all", cron.JobConfig{
 	Title: "Check all sites",
 	Path:  "/{{name}}/check-all",
 	Every: 1 * cron.Hour,

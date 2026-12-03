@@ -32,7 +32,7 @@ type WebhookEvent struct {
 var webhooks = pubsub.NewTopic[*WebhookEvent]("{{kebab}}-webhook-received", pubsub.TopicConfig{})
 
 // Store every event.
-var _ = pubsub.NewSubscription(webhooks, "process-events", pubsub.SubscriptionConfig[*WebhookEvent]{
+var _ = pubsub.NewSubscription(webhooks, "{{kebab}}-process-events", pubsub.SubscriptionConfig[*WebhookEvent]{
 	Handler: func(ctx context.Context, msg pubsub.Message[*WebhookEvent]) error {
 		e := msg.Data
 		slog.InfoContext(ctx, "processing webhook", "source", e.Source, "type", e.EventType)
@@ -56,7 +56,7 @@ var importantEvents = map[string]bool{
 }
 
 // Keep the important events as notifications.
-var _ = pubsub.NewSubscription(webhooks, "notify-important", pubsub.SubscriptionConfig[*WebhookEvent]{
+var _ = pubsub.NewSubscription(webhooks, "{{kebab}}-notify-important", pubsub.SubscriptionConfig[*WebhookEvent]{
 	Handler: func(ctx context.Context, msg pubsub.Message[*WebhookEvent]) error {
 		e := msg.Data
 		if !importantEvents[e.EventType] {

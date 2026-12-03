@@ -15,10 +15,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 
+	encore "sdk.encore.dev/v2"
 	"sdk.encore.dev/v2/env"
-	"sdk.encore.dev/v2/shutdown"
 	"sdk.encore.dev/v2/storage/postgres"
 )
 
@@ -45,18 +44,9 @@ func main() {
 	mux.HandleFunc("GET "+prefix+"/{id}", get)
 	mux.HandleFunc("GET "+prefix, list)
 
-	addr := listenAddr()
-	srv := &http.Server{Addr: addr, Handler: mux}
-	// On shutdown, finish the requests in flight before Encore closes the database.
-	shutdown.OnShutdown(srv.Shutdown)
-
-	slog.Info("listening", "service", service, "addr", addr)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-		slog.Error("serving", "err", err)
-		os.Exit(1)
-	}
-	// Encore exits once the shutdown completes.
-	select {}
+	// Serve until Encore shuts the service down, tracing each request. On
+	// shutdown, the requests in flight finish before Encore closes the database.
+	encore.Run(mux)
 }
 
 // shorten stores a URL under a new random short id.
@@ -162,17 +152,4 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 func internalError(ctx context.Context, w http.ResponseWriter, what string, err error) {
 	slog.ErrorContext(ctx, what, "err", err)
 	writeError(w, http.StatusInternalServerError, "internal error")
-}
-
-// listenAddr is where to serve. Encore's local run supplies
-// ENCORE_LISTEN_ADDR; run on its own, this falls back to PORT and then to 8080.
-func listenAddr() string {
-	if addr := os.Getenv("ENCORE_LISTEN_ADDR"); addr != "" {
-		return addr
-	}
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	return ":" + port
 }

@@ -21,7 +21,7 @@ import (
 var slackWebhookURL = secrets.New[string]("SlackWebhookURL")
 
 // Each transition is posted to Slack.
-var _ = pubsub.NewSubscription(transitions, "slack-notification", pubsub.SubscriptionConfig[*TransitionEvent]{
+var _ = pubsub.NewSubscription(transitions, "{{kebab}}-slack-notification", pubsub.SubscriptionConfig[*TransitionEvent]{
 	Handler: notifySlack,
 })
 

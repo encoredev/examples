@@ -12,23 +12,17 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
-	"log"
 	"log/slog"
 	"net/http"
-	"os"
 
 	encore "sdk.encore.dev/v2"
 	"sdk.encore.dev/v2/env"
-	"sdk.encore.dev/v2/shutdown"
 )
 
 const service = "{{name}}"
 
 func main() {
 	slog.SetDefault(slog.New(env.NewLogHandler(&env.LogHandlerOptions{Name: service})))
-	// Start the subscriptions declared in events.go.
-	encore.Start()
 
 	mux := http.NewServeMux()
 	prefix := "/" + service
@@ -38,16 +32,10 @@ func main() {
 	mux.HandleFunc("GET "+prefix+"/notifications", listNotifications)
 	mux.HandleFunc("GET "+prefix+"/notifications/stats", notificationStats)
 
-	addr := listenAddr()
-	slog.Info("listening", "service", service, "addr", addr)
-	srv := &http.Server{Addr: addr, Handler: mux}
-	// On SIGTERM, Encore waits for the server to drain before closing the database.
-	shutdown.OnShutdown(srv.Shutdown)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
-	}
-	// Encore exits once the shutdown completes.
-	select {}
+	// Serve until Encore shuts the service down, tracing each request. This
+	// also starts the subscriptions declared in events.go. On SIGTERM, the
+	// requests in flight finish before Encore closes the database.
+	encore.Run(mux)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -60,17 +48,4 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
-}
-
-// listenAddr is where to serve. Encore's local run supplies
-// ENCORE_LISTEN_ADDR; run on its own, this falls back to PORT and then to 8080.
-func listenAddr() string {
-	if addr := os.Getenv("ENCORE_LISTEN_ADDR"); addr != "" {
-		return addr
-	}
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	return ":" + port
 }

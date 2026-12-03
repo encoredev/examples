@@ -16,18 +16,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
+	encore "sdk.encore.dev/v2"
 	"sdk.encore.dev/v2/env"
 	"sdk.encore.dev/v2/secrets"
-	"sdk.encore.dev/v2/shutdown"
 )
 
 const service = "{{name}}"
@@ -63,15 +61,8 @@ func main() {
 	mux.HandleFunc("GET /"+service+"/{$}", index)
 	mux.HandleFunc("POST /"+service+"/cowsay", cowsay)
 
-	addr := listenAddr()
-	srv := &http.Server{Addr: addr, Handler: mux}
-	shutdown.OnShutdown(srv.Shutdown)
-	slog.Info("listening", "service", service, "addr", addr)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
-	}
-	// Encore exits once the shutdown completes.
-	select {}
+	// Serve until Encore shuts the service down, tracing each request.
+	encore.Run(mux)
 }
 
 // index describes how to use the bot.
@@ -94,10 +85,11 @@ func cowsay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Never verify with an empty key: until the secret is set, answer 503.
 	secret := signingSecret.Value()
 	if secret == "" {
 		slog.ErrorContext(r.Context(), "SlackSigningSecret is not set, so no request can be verified")
-		http.Error(w, "the bot is not configured", http.StatusInternalServerError)
+		http.Error(w, "the SlackSigningSecret secret is not set", http.StatusServiceUnavailable)
 		return
 	}
 	if err := verify(r.Header, body, secret, time.Now()); err != nil {
@@ -149,17 +141,4 @@ func verify(h http.Header, body []byte, secret string, now time.Time) error {
 		return errors.New("signature mismatch")
 	}
 	return nil
-}
-
-// listenAddr is where to serve. Encore's local run supplies
-// ENCORE_LISTEN_ADDR; run on its own, this falls back to PORT and then to 8080.
-func listenAddr() string {
-	if addr := os.Getenv("ENCORE_LISTEN_ADDR"); addr != "" {
-		return addr
-	}
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	return ":" + port
 }
