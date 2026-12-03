@@ -68,7 +68,7 @@ user's request (`encore service new` asks what the service should do) is matched
   limited to 1 MiB in total.
 - `meta.json` itself is not copied into the app.
 
-Encore's platform reads this directory from the `main` branch and caches it for 10 minutes,
+Encore's platform reads this directory from the `cloud-sdk` branch and caches it for 10 minutes,
 so a merged change shows up in the CLI within that time. To try a template before that, point
 the CLI at a checkout of this directory:
 
