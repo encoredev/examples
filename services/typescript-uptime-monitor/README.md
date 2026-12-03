@@ -6,9 +6,9 @@ one is up, and posts to Slack when a site goes down or comes back up.
 - A cron job checks every site once an hour.
 - Each check is recorded. When a site's status differs from its previous
   check, an event is published to the `{{kebab}}-transition` Pub/Sub topic.
-- The `slack-notification` subscription posts the event to a Slack incoming
-  webhook. Without the webhook secret it logs the message instead, so the
-  service runs without Slack.
+- The `{{kebab}}-slack-notification` subscription posts the event to a Slack
+  incoming webhook. Without the webhook secret it logs the message instead, so
+  the service runs without Slack.
 
 It runs on Bun with no web framework: `encore run` starts it with `bun run start`.
 
@@ -50,6 +50,7 @@ encore secret set --service {{name}} SlackWebhookURL
 
 ## Cron
 
-Cron jobs don't run locally: `POST /{{name}}/check-all` to run the check
-yourself. The job (`{{kebab}}-check-all` in `check.ts`) requests that path: if you
-change its `path`, change the route in `index.ts` to match.
+Cron jobs don't run on their schedule locally. Run the check yourself with
+`encore cron trigger {{kebab}}-check-all`, or `POST /{{name}}/check-all`. The job
+(`{{kebab}}-check-all` in `check.ts`) requests that path: if you change its
+`path`, change the route in `index.ts` to match.

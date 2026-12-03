@@ -3,13 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "bun run index.ts"
+    "start": "bun run index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
     "@encore.dev/sdk": "{{sdk_version}}",
-    "resend": "^6.34.1"
+    "resend": "^6.41.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.3.4"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   }
 }

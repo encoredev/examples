@@ -7,7 +7,8 @@ import { db, type Site } from "./db";
 import { allSites, siteFromPath } from "./sites";
 
 // checkAllJob checks every site once an hour. Encore sends a POST for its path
-// when it is due; locally nothing runs it, so POST the path yourself.
+// when it is due; locally it doesn't run on its schedule, so run it with
+// `encore cron trigger {{kebab}}-check-all` or POST the path yourself.
 export const checkAllJob = new CronJob("{{kebab}}-check-all", {
   title: "Check all sites",
   path: "/{{name}}/check-all",

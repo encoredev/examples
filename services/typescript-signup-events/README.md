@@ -40,11 +40,11 @@ secret; the command reads the value from stdin and stores it for this machine:
 encore secret set --service {{name}} SendGridAPIKey
 ```
 
-The service reads the key when it starts, so restart the app if it is running
-(`encore stop`, then `encore run`). Then change `fromAddress` in `index.ts` to a
-sender address your SendGrid account has verified.
+The service reads the key when it starts, so if `encore run` is running, stop it
+and start it again. Then change `fromAddress` in `index.ts` to a sender address
+your SendGrid account has verified.
 
 A send that fails (SendGrid answering with an error, say for a wrong key) makes
 the handler throw, and the message is delivered again after a backoff. `encore
-pubsub ls` shows the messages waiting or retrying, and `encore pubsub discard`
-drops them.
+pubsub ls` shows the messages waiting or retrying, and `encore pubsub discard
+{{kebab}}-user-added` drops them.

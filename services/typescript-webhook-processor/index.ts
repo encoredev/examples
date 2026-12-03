@@ -60,7 +60,7 @@ const server = Bun.serve({
   },
   fetch: () => Response.json({ error: "not found" }, { status: 404 }),
   error: (err) => {
-    log.error("request failed", { error: String(err) });
+    log.error(err, "request failed");
     return Response.json({ error: "internal error" }, { status: 500 });
   },
 });

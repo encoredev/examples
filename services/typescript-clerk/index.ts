@@ -29,6 +29,17 @@ const clerkJwtKey = secret("ClerkJwtKey");
 // POST /{{name}}/webhooks/clerk. Every webhook is checked against it.
 const clerkWebhookSecret = secret("ClerkWebhookSecret");
 
+// Reads a secret that may be left unset, as "" when it is: read() calls the
+// secret. Locally an unset secret reads as "" already; once deployed, reading
+// one throws instead.
+function optional(read: () => string): string {
+  try {
+    return read();
+  } catch {
+    return "";
+  }
+}
+
 // The origins of the frontends allowed to call this service, such as
 // "http://localhost:3000". Clerk puts the origin a session token was issued
 // to in its azp claim; when this list is not empty, a token issued to any
@@ -68,8 +79,8 @@ function error(message: string, status: number): Response {
  * the response to answer with when the request is not authenticated.
  */
 async function authenticate(req: Request): Promise<{ userId: string } | Response> {
-  const jwtKey = clerkJwtKey();
-  const secretKey = clerkSecretKey();
+  const jwtKey = optional(() => clerkJwtKey());
+  const secretKey = optional(() => clerkSecretKey());
   if (jwtKey === "" && secretKey === "") {
     log.error("neither ClerkJwtKey nor ClerkSecretKey is set, so no session token can be verified");
     return error("authentication is not configured: set the ClerkJwtKey or ClerkSecretKey secret", 503);
@@ -98,7 +109,7 @@ async function authenticate(req: Request): Promise<{ userId: string } | Response
 // A Clerk Backend API client, remade when the secret key changes.
 let clerk: { key: string; client: ClerkClient } | undefined;
 function clerkClient(): ClerkClient | undefined {
-  const key = clerkSecretKey();
+  const key = optional(() => clerkSecretKey());
   if (key === "") return undefined;
   if (clerk?.key !== key) {
     clerk = { key, client: createClerkClient({ secretKey: key }) };
@@ -185,7 +196,7 @@ async function updatePreferences(req: Request): Promise<Response> {
  * headers) with the endpoint's signing secret; anything else gets 400.
  */
 async function clerkWebhook(req: Request): Promise<Response> {
-  const signingSecret = clerkWebhookSecret();
+  const signingSecret = optional(() => clerkWebhookSecret());
   if (signingSecret === "") {
     log.error("ClerkWebhookSecret is not set, so no webhook can be verified");
     return error("webhooks are not configured: set the ClerkWebhookSecret secret", 503);

@@ -21,9 +21,9 @@ export const webhooks = new Topic<WebhookEvent>("{{kebab}}-webhook-received", {
 });
 
 // Store every event.
-new Subscription(webhooks, "process-events", {
+new Subscription(webhooks, "{{kebab}}-process-events", {
   handler: async (msg) => {
-    const event = JSON.parse(msg.data.toString("utf-8")) as WebhookEvent;
+    const event = msg.data;
     log.info("processing webhook", { source: event.source, type: event.event_type });
     await db.exec`
       INSERT INTO webhook_events (source, event_type, payload, received_at)
@@ -44,9 +44,9 @@ const importantEvents = new Set([
 ]);
 
 // Keep the important events as notifications.
-new Subscription(webhooks, "notify-important", {
+new Subscription(webhooks, "{{kebab}}-notify-important", {
   handler: async (msg) => {
-    const event = JSON.parse(msg.data.toString("utf-8")) as WebhookEvent;
+    const event = msg.data;
     if (!importantEvents.has(event.event_type)) return;
     log.info("important webhook event", { source: event.source, type: event.event_type });
     await db.exec`

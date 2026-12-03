@@ -4,8 +4,8 @@ A webhook processor. It receives webhooks from Stripe, GitHub or any other sende
 their signatures, and publishes each one to a Pub/Sub topic. Two subscriptions in this
 service handle every message independently (the fan-out pattern):
 
-- `process-events` stores every event in Postgres.
-- `notify-important` stores the important ones (payments, failed invoices, cancelled
+- `{{kebab}}-process-events` stores every event in Postgres.
+- `{{kebab}}-notify-important` stores the important ones (payments, failed invoices, cancelled
   subscriptions, pushes, pull requests, releases) as notifications.
 
 The receiving route answers as soon as the webhook is queued, so a slow database never makes

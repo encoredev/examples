@@ -56,7 +56,7 @@ async function cowsay(req: Request): Promise<Response> {
   const key = signingSecret();
   if (key === "") {
     log.error("SlackSigningSecret is not set, so no request can be verified");
-    return new Response("the bot is not configured\n", { status: 500 });
+    return new Response("the bot is not configured: set the SlackSigningSecret secret\n", { status: 503 });
   }
   const problem = verify(req.headers, body, key, Date.now());
   if (problem) {

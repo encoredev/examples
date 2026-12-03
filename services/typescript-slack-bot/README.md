@@ -24,7 +24,7 @@ the value from stdin and stores it for this machine:
 encore secret set --service {{name}} SlackSigningSecret
 ```
 
-Until it is set, `/{{name}}/cowsay` answers `500`. The service reads the value it started
+Until it is set, `/{{name}}/cowsay` answers `503`. The service reads the value it started
 with, so a changed value takes effect when `encore run` restarts the service.
 
 ## Expose the slash command

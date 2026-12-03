@@ -8,7 +8,7 @@
 //   DELETE /{{name}}/files/:name   delete a file
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
-import { Bucket, ObjectNotFound } from "@encore.dev/sdk/storage/objects";
+import { Bucket, ObjectNotFound, type Download } from "@encore.dev/sdk/storage/objects";
 import { Database } from "@encore.dev/sdk/storage/postgres";
 
 const service = "{{name}}";
@@ -86,14 +86,14 @@ async function download(name: string): Promise<Response> {
   if (!row) {
     return error("no such file", 404);
   }
-  let data: Buffer;
+  let file: Download;
   try {
-    data = await files.download(name);
+    file = await files.download(name);
   } catch (err) {
     if (err instanceof ObjectNotFound) return error("no such file", 404);
     throw err;
   }
-  return new Response(data, {
+  return new Response(file.stream(), {
     headers: {
       "Content-Type": row.content_type,
       "Content-Disposition": `${disposition(row.content_type)}; filename*=UTF-8''${encodeURIComponent(name)}`,

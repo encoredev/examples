@@ -1,4 +1,4 @@
--- Every webhook received, stored by the process-events subscription.
+-- Every webhook received, stored by the {{kebab}}-process-events subscription.
 CREATE TABLE webhook_events (
     id BIGSERIAL PRIMARY KEY,
     source TEXT NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE webhook_events (
 CREATE INDEX idx_webhook_events_source ON webhook_events(source);
 CREATE INDEX idx_webhook_events_received_at ON webhook_events(received_at DESC);
 
--- The important events among them, stored by the notify-important subscription.
+-- The important events among them, stored by the {{kebab}}-notify-important subscription.
 CREATE TABLE notifications (
     id BIGSERIAL PRIMARY KEY,
     source TEXT NOT NULL,

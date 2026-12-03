@@ -51,7 +51,8 @@ function resend(): Resend | undefined {
 // later, so a failed send is retried.
 const sendEmail = new Subscription(emails, "{{kebab}}-send-email", {
   handler: async (msg) => {
-    const email = JSON.parse(msg.data.toString()) as EmailEvent;
+    // msg.data is the email as published, already decoded from JSON.
+    const email = msg.data;
     const from = email.from ?? fromAddress;
 
     const r = resend();

@@ -8,11 +8,12 @@ JSON.
 ## How it is reached
 
 The service hosts a frontend (the `frontend` section in `encore.service.json`), so Encore runs
-`next dev` itself and gives it a port of its own that stays the same between runs. The app is
-served at the root of that origin, not under `/{{name}}` on the gateway. `encore run` prints it:
+`next dev` itself. The app is served at the root of its own origin, `http://{{name}}.localhost:4000`,
+not under `/{{name}}` on the gateway; it is also on a `localhost` port of its own that stays the
+same between runs. `encore run` prints both:
 
 ```
-frontend {{name}} running at http://127.0.0.1:63861
+frontend {{name}} at http://{{name}}.localhost:4000 (or http://localhost:63861)
 ```
 
 | Route | What it does |
@@ -21,11 +22,9 @@ frontend {{name}} running at http://127.0.0.1:63861
 | `GET /api/entries` | The newest 50 entries as JSON, newest first: `{"entries": [{"id": 1, "name": "...", "message": "...", "createdAt": "..."}]}`. |
 | `POST /api/entries` | Adds `{"name": "...", "message": "..."}` and answers `201` with the entry, or `400`. |
 
-With the address it printed in place of `127.0.0.1:63861`:
-
 ```bash
-curl -s 127.0.0.1:63861/api/entries -d '{"name": "Ada", "message": "Hello!"}'
-curl -s 127.0.0.1:63861/api/entries
+curl -s {{name}}.localhost:4000/api/entries -d '{"name": "Ada", "message": "Hello!"}'
+curl -s {{name}}.localhost:4000/api/entries
 ```
 
 ## Database
@@ -47,10 +46,23 @@ Encore resources.
 
 ## Calling other services
 
-`frontend.gateways` lists the gateway `api`, so the server gets its base URL in
-`ENCORE_GATEWAY_API_URL` (and `NEXT_PUBLIC_ENCORE_GATEWAY_API_URL` for code in the browser).
-To call another service's API through it, for example:
+Server-side code calls the app's other services with `@encore.dev/sdk/services`, which passes the
+request's trace along. Declare the client in a module of its own, like `db.ts`, and import that
+module where it is needed:
 
 ```ts
-const res = await fetch(`${process.env.ENCORE_GATEWAY_API_URL}/other-service/items`);
+// billing.ts
+import { client } from "@encore.dev/sdk/services";
+
+const billing = client("billing");
+
+export async function listInvoices() {
+  const res = await billing.fetch("/billing/invoices");
+  if (!res.ok) throw new Error(`billing: ${res.status}`);
+  return res.json();
+}
+```
+
+```ts
+const { listInvoices } = await import("@/billing");
 ```

@@ -1,8 +1,6 @@
 {
   "name": "{{name}}",
   "lang": "typescript",
-  "frontend": {
-    "gateways": ["api"]
-  },
+  "frontend": {},
   "dev": { "cmd": ["bun", "run", "dev"] }
 }
