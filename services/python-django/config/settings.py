@@ -4,9 +4,9 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 from encore import secrets
+from encore.django import database
 from encore.env import app_meta
 from notes.resources import db
-from psycopg.conninfo import conninfo_to_dict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -16,12 +16,15 @@ DEBUG = LOCAL
 
 # Set it with `encore secret set --service {{name}} DjangoSecretKey`; locally a
 # fixed development key stands in until you do.
-secret_key = secrets.Secret[str]("DjangoSecretKey")
-try:
-    SECRET_KEY = secret_key.value
-except KeyError:
+secret_key = secrets.Secret[str](
+    "DjangoSecretKey",
+    description="Django's SECRET_KEY, which signs sessions: a long random string.",
+)
+# Locally an unset secret reads as ""; elsewhere reading it raises KeyError.
+SECRET_KEY = secret_key.value
+if not SECRET_KEY:
     if not LOCAL:
-        raise ImproperlyConfigured("set the DjangoSecretKey secret") from None
+        raise ImproperlyConfigured("set the DjangoSecretKey secret")
     SECRET_KEY = "django-insecure-local-development-only"
 
 # Requests reach the service through Encore's proxy, which decides which
@@ -71,22 +74,11 @@ TEMPLATES = [
 ]
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Encore provisions the database and gives its connection string; Django's
-# standard PostgreSQL backend connects with psycopg. Parsing it with psycopg
-# keeps its escaping and options. Admin access, since Django's migrations
-# create and alter the tables.
-connection = conninfo_to_dict(db.admin().connection_string)
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": connection.pop("dbname"),
-        "USER": connection.pop("user", ""),
-        "PASSWORD": connection.pop("password", ""),
-        "HOST": connection.pop("host", ""),
-        "PORT": connection.pop("port", ""),
-        "OPTIONS": connection,
-    }
-}
+# Encore provisions the database. Encore's Django backend extends Django's
+# PostgreSQL backend (psycopg), connecting through Encore and, under
+# `encore test`, to each test's own database. Admin access, since Django's
+# migrations create and alter the tables.
+DATABASES = {"default": database(db.admin())}
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -104,3 +96,8 @@ USE_TZ = True
 # service proxy.
 STATIC_URL = "/{{name}}/static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Leave logging as main.py configures it, writing every record in Encore's
+# log format, rather than adding Django's console handler, which writes the
+# same records again as plain text.
+LOGGING_CONFIG = None

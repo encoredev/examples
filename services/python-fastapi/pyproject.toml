@@ -1,9 +1,13 @@
 [project]
-name = "{{ident}}"
+name = "{{kebab}}-service"
 version = "0.1.0"
 description = "A notes REST API on FastAPI with an Encore Postgres database"
 requires-python = ">=3.14"
 dependencies = [
     "encore-dev=={{sdk_version}}",
-    "fastapi>=0.143",
+    "fastapi>=0.165",
 ]
+
+[dependency-groups]
+# `encore test` runs the tests with pytest. Encore's builds leave this group out.
+dev = ["pytest>=9.2"]

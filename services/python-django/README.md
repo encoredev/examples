@@ -38,9 +38,14 @@ encore exec -- uv run python manage.py makemigrations    # after changing notes/
 ## Database
 
 The database is named `{{ident}}` and declared in `notes/resources.py`. `config/settings.py`
-gives its connection string to Django's standard PostgreSQL backend (psycopg), so the ORM, the
-admin, auth and sessions all use it. It has no Encore migrations directory: the schema is
-Django's, in each app's `migrations/`.
+connects Django to it with `encore.django.database`, Encore's backend on top of Django's
+PostgreSQL backend (psycopg), so the ORM, the admin, auth and sessions all use it. It has no
+Encore migrations directory: the schema is Django's, in each app's `migrations/`.
+
+## Tests
+
+`encore test` runs the tests (`test_*.py`) with pytest. Each test gets an empty database of its
+own, and `conftest.py` sets Django up and applies its migrations to it first.
 
 ## Secrets
 
@@ -81,6 +86,7 @@ keeps them.
 - `config/` — settings, URLs (everything under `/{{name}}/`), ASGI/WSGI entrypoints.
 - `notes/` — the Django app: model, form, views, admin, migrations, and `resources.py` with the
   database declaration.
+- `conftest.py` — sets Django up for `encore test`.
 - `main.py` — migrates, then serves `config.asgi` with `encore.run`. When debugging it also
   serves the static files, as `runserver` would. Don't serve the project with forked workers
   (Gunicorn's): the Encore runtime does not support them.

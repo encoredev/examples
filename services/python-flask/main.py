@@ -8,12 +8,14 @@ DELETE /{{name}}/notes/<id>  delete one
 """
 
 import logging
+from datetime import datetime
 
 import encore
 from a2wsgi import WSGIMiddleware
-from encore.logs import ConsoleHandler
+from encore.logs import StructuredLogHandler
 from encore.storage import postgres
 from flask import Blueprint, Flask, abort, jsonify, request
+from flask.json.provider import DefaultJSONProvider
 from werkzeug.exceptions import HTTPException
 
 SERVICE = "{{name}}"
@@ -23,11 +25,11 @@ SERVICE = "{{name}}"
 db = postgres.Database("{{ident}}", migrations="./migrations")
 
 # Print `logging` records in Encore's log format, with the current trace ids.
-logging.basicConfig(level=logging.INFO, handlers=[ConsoleHandler()])
+logging.basicConfig(level=logging.INFO, handlers=[StructuredLogHandler()])
 logger = logging.getLogger(__name__)
 
-# Rows are dicts of these columns; the SDK gives timestamps as ISO 8601
-# strings, so a row is ready to answer as JSON.
+# Rows are dicts of these columns, ready to answer as JSON; created_at is a
+# datetime, which JSONProvider below answers in ISO 8601.
 COLUMNS = "id, title, body, created_at"
 
 # The service receives the full path, its /{{name}} prefix included.
@@ -106,7 +108,19 @@ async def delete_note(note_id: int):
     return "", 204
 
 
+class JSONProvider(DefaultJSONProvider):
+    """Answer datetimes in ISO 8601, rather than Flask's default HTTP date
+    format, which drops the fraction of a second."""
+
+    @staticmethod
+    def default(o):
+        if isinstance(o, datetime):
+            return o.isoformat()
+        return DefaultJSONProvider.default(o)
+
+
 app = Flask(__name__)
+app.json = JSONProvider(app)
 app.register_blueprint(notes)
 
 

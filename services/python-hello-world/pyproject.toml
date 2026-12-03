@@ -1,0 +1,10 @@
+[project]
+name = "{{kebab}}-service"
+version = "0.1.0"
+description = "A minimal HTTP service on the Python standard library"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+# `encore test` runs the tests with pytest. Encore's builds leave this group out.
+dev = ["pytest>=9.2"]
