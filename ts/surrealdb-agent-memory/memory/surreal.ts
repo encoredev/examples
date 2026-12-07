@@ -1,7 +1,7 @@
-import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
+import { appMeta } from "@encore.dev/sdk";
+import { secret } from "@encore.dev/sdk/config";
 import { RecordId, Surreal } from "surrealdb";
-import type { EntityMemory, MemoryEvent, RecalledMemory } from "./model";
+import type { EntityMemory, MemoryEvent, RecalledMemory } from "./model.ts";
 
 const surrealURL = secret("SurrealDBURL");
 const surrealToken = secret("SurrealDBToken");
@@ -125,7 +125,7 @@ export async function storeMemory(
         text: event.text,
         embedding: event.embedding,
         entities: event.entities,
-        expires_at: event.expiresAt,
+        expires_at: event.expiresAt ? new Date(event.expiresAt) : undefined,
       },
     )
     .collect();

@@ -5,16 +5,12 @@
     "target": "ES2022",
     "module": "ES2022",
     "types": ["node"],
-    "paths": {
-      "~encore/*": ["./encore.gen/*"]
-    },
-    "composite": true,
     "strict": true,
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "allowSyntheticDefaultImports": true,
     "isolatedModules": true,
-    "sourceMap": true,
-    "declaration": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   }

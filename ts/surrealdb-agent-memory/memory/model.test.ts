@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normalizeEntities, validateEmbedding } from "./model";
+import { normalizeEntities, validateEmbedding } from "./model.ts";
 
 describe("agent memory input", () => {
   test("normalizes and deduplicates graph entities", () => {

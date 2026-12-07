@@ -1,0 +1,31 @@
+{
+  "name": "memory",
+  "lang": "typescript",
+  "type": "encore-api",
+  "api": {
+    "expose": [
+      {
+        "gateway": "api",
+        "path": "/agents/{agentID}/memories"
+      },
+      {
+        "gateway": "api",
+        "path": "/agents/{agentID}/recall"
+      },
+      {
+        "gateway": "api",
+        "path": "/agents/{agentID}/entities/{entity}/memories"
+      },
+      {
+        "gateway": "api",
+        "path": "/memories/prune"
+      }
+    ]
+  },
+  "test": {
+    "cmd": [
+      "npm",
+      "test"
+    ]
+  }
+}

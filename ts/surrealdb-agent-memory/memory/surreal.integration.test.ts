@@ -7,7 +7,7 @@ import {
   pruneExpiredMemories,
   recallMemories,
   storeMemory,
-} from "./surreal";
+} from "./surreal.ts";
 
 const testURL = process.env.SURREAL_TEST_URL;
 

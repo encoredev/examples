@@ -15,10 +15,10 @@ docker run --rm --name encore-surrealdb-memory \
   start --user root --pass secret memory
 ```
 
-Create the example app in another terminal and start it:
+Copy the example app in another terminal and start it:
 
 ```bash
-encore app create agent-memory --example=ts/surrealdb-agent-memory
+npx degit encoredev/examples/ts/surrealdb-agent-memory agent-memory
 cd agent-memory
 npm install
 encore run
@@ -33,7 +33,7 @@ The example uses eight-dimensional vectors so its requests remain readable. A pr
 Store two memories that refer to a shared entity:
 
 ```bash
-curl -X POST http://localhost:4000/agents/research-agent/memories \
+curl -X POST http://api.localhost:4000/agents/research-agent/memories \
   -H 'Content-Type: application/json' \
   -d '{
     "text": "Encore deploys the agent backend into the team AWS account.",
@@ -41,7 +41,7 @@ curl -X POST http://localhost:4000/agents/research-agent/memories \
     "entities": ["Encore", "AWS"]
   }'
 
-curl -X POST http://localhost:4000/agents/research-agent/memories \
+curl -X POST http://api.localhost:4000/agents/research-agent/memories \
   -H 'Content-Type: application/json' \
   -d '{
     "text": "SurrealDB stores vector and graph context for the agent.",
@@ -55,7 +55,7 @@ Both endpoints return as soon as the memory has been published. The Pub/Sub subs
 Recall the nearest memories by meaning:
 
 ```bash
-curl -X POST http://localhost:4000/agents/research-agent/recall \
+curl -X POST http://api.localhost:4000/agents/research-agent/recall \
   -H 'Content-Type: application/json' \
   -d '{
     "embedding": [0.95, 0.05, 0, 0, 0, 0, 0, 0],
@@ -66,7 +66,7 @@ curl -X POST http://localhost:4000/agents/research-agent/recall \
 Or follow the graph relationship to retrieve every memory that mentions Encore:
 
 ```bash
-curl http://localhost:4000/agents/research-agent/entities/encore/memories
+curl http://api.localhost:4000/agents/research-agent/entities/encore/memories
 ```
 
 The subscriber is configured for at-least-once delivery. Its SurrealQL transaction uses stable record and relationship IDs, making a retried event safe to process again.
@@ -76,7 +76,7 @@ The subscriber is configured for at-least-once delivery. Its SurrealQL transacti
 Cron jobs do not fire automatically in local or preview environments, so call the endpoint directly to test the same handler used by the deployed schedule:
 
 ```bash
-curl -X POST http://localhost:4000/memories/prune
+curl -X POST http://api.localhost:4000/memories/prune
 ```
 
 ## Connect a hosted SurrealDB database
@@ -84,8 +84,8 @@ curl -X POST http://localhost:4000/memories/prune
 Configure the connection as Encore secrets before deploying:
 
 ```bash
-encore secret set --type dev,prod SurrealDBURL
-encore secret set --type dev,prod SurrealDBToken
+encore secret set --service memory --type dev,prod SurrealDBURL
+encore secret set --service memory --type dev,prod SurrealDBToken
 ```
 
 `SurrealDBURL` is the database endpoint used by the SurrealDB SDK, and `SurrealDBToken` is a database token with access to create and use the `encore` namespace and `agent_memory` database. For Surreal Cloud, retrieve both with `surrealctl instance endpoint` and `surrealctl instance token`; a personal access token beginning with `sdbp_` authenticates the Cloud control plane and is not a runtime database token.

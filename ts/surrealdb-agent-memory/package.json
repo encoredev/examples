@@ -7,7 +7,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "encore.dev": "^1.58.3",
+    "@encore.dev/framework": "^2.0.1",
+    "@encore.dev/sdk": "^2.0.1",
     "surrealdb": "^2.0.8"
   },
   "devDependencies": {
