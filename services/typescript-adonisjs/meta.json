@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema.json",
+  "title": "AdonisJS API with Postgres",
+  "description": "An AdonisJS API starter with signup, login and token authentication, backed by a Postgres database whose schema Lucid's migrations manage. A starting point for a TypeScript service on AdonisJS.",
+  "lang": "typescript",
+  "category": "framework",
+  "framework": "adonisjs",
+  "tags": ["http", "rest", "auth", "postgres", "adonisjs", "orm", "secrets"]
+}
