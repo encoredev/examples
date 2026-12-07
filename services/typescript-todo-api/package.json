@@ -4,5 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "bun run index.ts"
+  },
+  "dependencies": {
+    "@encore.dev/sdk": "{{sdk_version}}"
   }
 }

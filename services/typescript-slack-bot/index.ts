@@ -9,6 +9,7 @@
 import { secret } from "@encore.dev/sdk/config";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const service = "{{name}}";
@@ -108,7 +109,7 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   // Slack's slash command bodies are a few hundred bytes.
   maxRequestBodySize: 64 * 1024,
@@ -118,7 +119,7 @@ const server = Bun.serve({
     [`/${service}/cowsay`]: { POST: cowsay },
   },
   fetch: () => new Response("not found\n", { status: 404 }),
-});
+}));
 
 // On shutdown, finish the requests in flight before Encore exits.
 onShutdown(() => server.stop());

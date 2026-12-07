@@ -11,6 +11,7 @@
 //   GET    /{{name}}/ping/:url        check any URL once, without recording it
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { checkAll, checkSite, pingUrl, status } from "./check";
 import { error } from "./http";
 import { addSite, deleteSite, getSite, listSites } from "./sites";
@@ -28,7 +29,7 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   routes: {
     "/{{name}}/sites": { GET: listSites, POST: addSite },
@@ -44,7 +45,7 @@ const server = Bun.serve({
     log.error(err, "request failed");
     return error("internal error", 500);
   },
-});
+}));
 
 log.info("listening", { addr: `${server.hostname}:${server.port}` });
 

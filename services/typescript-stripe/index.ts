@@ -9,6 +9,7 @@ import { secret } from "@encore.dev/sdk/config";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
 import { Database } from "@encore.dev/sdk/storage/postgres";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import Stripe from "stripe";
 
 const service = "{{name}}";
@@ -201,7 +202,7 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   routes: {
     "/{{name}}/checkout": { POST: createCheckout },
@@ -213,7 +214,7 @@ const server = Bun.serve({
     log.error(err, "request failed");
     return error("internal error", 500);
   },
-});
+}));
 
 // On shutdown, finish the requests in flight.
 onShutdown(() => server.stop());

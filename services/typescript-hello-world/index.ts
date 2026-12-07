@@ -1,4 +1,6 @@
-// A minimal Encore service: one HTTP route, no dependencies.
+// A minimal Encore service: one traced HTTP route.
+
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 
 const service = "{{name}}";
 
@@ -13,9 +15,9 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   fetch: () => new Response(`Hello from ${service}!\n`),
-});
+}));
 
 console.log(`${service} listening on ${server.hostname}:${server.port}`);
