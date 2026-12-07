@@ -1,21 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { api, APIError } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
-import { Subscription, Topic } from "encore.dev/pubsub";
+import { api, APIError } from "@encore.dev/framework";
+import { CronJob } from "@encore.dev/sdk/cron";
+import { Subscription, Topic } from "@encore.dev/sdk/pubsub";
 import {
   normalizeEntities,
   validateEmbedding,
   type EntityMemory,
   type MemoryEvent,
   type RecalledMemory,
-} from "./model";
+} from "./model.ts";
 import {
   getSurreal,
   memoriesForEntity,
   pruneExpiredMemories,
   recallMemories,
   storeMemory,
-} from "./surreal";
+} from "./surreal.ts";
 
 const memoriesToStore = new Topic<MemoryEvent>("memories-to-store", {
   deliveryGuarantee: "at-least-once",
@@ -30,7 +30,7 @@ export interface RememberParams {
 }
 
 export const remember = api(
-  { expose: true, method: "POST", path: "/agents/:agentID/memories" },
+  { method: "POST", path: "/agents/:agentID/memories" },
   async (
     params: RememberParams,
   ): Promise<{ memoryID: string; status: string }> => {
@@ -57,7 +57,7 @@ export const remember = api(
 );
 
 new Subscription(memoriesToStore, "store-memory-in-surrealdb", {
-  handler: async (event) => storeMemory(await getSurreal(), event),
+  handler: async (msg) => storeMemory(await getSurreal(), msg.data),
 });
 
 export interface RecallParams {
@@ -67,7 +67,7 @@ export interface RecallParams {
 }
 
 export const recall = api(
-  { expose: true, method: "POST", path: "/agents/:agentID/recall" },
+  { method: "POST", path: "/agents/:agentID/recall" },
   async (params: RecallParams): Promise<{ memories: RecalledMemory[] }> => {
     try {
       validateEmbedding(params.embedding);
@@ -88,7 +88,6 @@ export const recall = api(
 
 export const recallEntity = api(
   {
-    expose: true,
     method: "GET",
     path: "/agents/:agentID/entities/:entity/memories",
   },
@@ -113,7 +112,7 @@ export const recallEntity = api(
 );
 
 export const pruneExpired = api(
-  { expose: true, method: "POST", path: "/memories/prune" },
+  { method: "POST", path: "/memories/prune" },
   async (): Promise<{ deleted: number }> => ({
     deleted: await pruneExpiredMemories(await getSurreal()),
   }),
@@ -122,5 +121,5 @@ export const pruneExpired = api(
 new CronJob("prune-agent-memory", {
   title: "Remove expired agent memories",
   every: "24h",
-  endpoint: pruneExpired,
+  path: "/memories/prune",
 });
