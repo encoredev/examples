@@ -44,7 +44,7 @@ const fromAddress = "welcome@example.com";
 // redelivered later, so a failed send is retried.
 const welcomeEmail = new Subscription(userAdded, "{{kebab}}-welcome-email", {
   handler: async (msg) => {
-    const user = JSON.parse(msg.data.toString()) as UserAdded;
+    const user = msg.data;
     await sendWelcomeEmail(user);
   },
 });

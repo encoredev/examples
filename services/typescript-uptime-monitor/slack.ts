@@ -20,7 +20,7 @@ function webhookURL(): string {
 // Each transition is posted to Slack.
 const _ = new Subscription(transitions, "slack-notification", {
   handler: async (msg) => {
-    const event = JSON.parse(msg.data.toString()) as TransitionEvent;
+    const event = msg.data;
     const text = `*${event.site.url} is ${event.up ? "back up." : "down!"}*`;
 
     const url = webhookURL();
