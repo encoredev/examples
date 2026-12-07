@@ -11,7 +11,7 @@ import logging
 
 import encore
 from a2wsgi import WSGIMiddleware
-from encore.logs import ConsoleHandler
+from encore.logs import StructuredLogHandler
 from encore.storage import postgres
 from flask import Blueprint, Flask, abort, jsonify, request
 from werkzeug.exceptions import HTTPException
@@ -23,7 +23,7 @@ SERVICE = "{{name}}"
 db = postgres.Database("{{ident}}", migrations="./migrations")
 
 # Print `logging` records in Encore's log format, with the current trace ids.
-logging.basicConfig(level=logging.INFO, handlers=[ConsoleHandler()])
+logging.basicConfig(level=logging.INFO, handlers=[StructuredLogHandler()])
 logger = logging.getLogger(__name__)
 
 # Rows are dicts of these columns; the SDK gives timestamps as ISO 8601

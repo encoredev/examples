@@ -11,7 +11,7 @@ import logging
 from datetime import datetime
 
 import encore
-from encore.logs import ConsoleHandler
+from encore.logs import StructuredLogHandler
 from encore.storage import postgres
 from fastapi import APIRouter, FastAPI, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -23,7 +23,7 @@ SERVICE = "{{name}}"
 db = postgres.Database("{{ident}}", migrations="./migrations")
 
 # Print `logging` records in Encore's log format, with the current trace ids.
-logging.basicConfig(level=logging.INFO, handlers=[ConsoleHandler()])
+logging.basicConfig(level=logging.INFO, handlers=[StructuredLogHandler()])
 logger = logging.getLogger(__name__)
 
 
