@@ -1,0 +1,12 @@
+{
+  "name": "{{name}}",
+  "lang": "typescript",
+  "entry": "server.ts",
+  "dev": { "cmd": ["node", "server.ts"] },
+  "build": {
+    "bundle": { "external": ["directus", "@directus/api", "@directus/storage"] }
+  },
+  "api": {
+    "specs": [{ "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }]
+  }
+}
