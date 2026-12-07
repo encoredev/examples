@@ -5,13 +5,13 @@ import logging
 import os
 
 import encore
-from encore.logs import ConsoleHandler
+from encore.logs import StructuredLogHandler
 
 
 def main() -> None:
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
     # Print `logging` records in Encore's log format, with the current trace ids.
-    logging.basicConfig(level=logging.INFO, handlers=[ConsoleHandler()])
+    logging.basicConfig(level=logging.INFO, handlers=[StructuredLogHandler()])
 
     # Importing the ASGI application sets Django up.
     from config.asgi import application
