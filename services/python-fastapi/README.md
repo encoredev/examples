@@ -33,18 +33,19 @@ file, such as `migrations/2_add_tags.up.sql`.
 ## Try it locally
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`localhost:4000/{{name}}`. The proxy routes on that first segment and passes the rest of the
+path on, so the service's own `/{{name}}` prefix follows it:
 
 ```bash
-curl -s localhost:4000/{{name}}/notes -H 'Content-Type: application/json' \
+curl -s localhost:4000/{{name}}/{{name}}/notes -H 'Content-Type: application/json' \
   -d '{"title": "Hello", "body": "From FastAPI"}'
 # {"id":1,"title":"Hello","body":"From FastAPI","created_at":"..."}
 
-curl -s localhost:4000/{{name}}/notes/1
-curl -s -X PATCH localhost:4000/{{name}}/notes/1 -H 'Content-Type: application/json' \
+curl -s localhost:4000/{{name}}/{{name}}/notes/1
+curl -s -X PATCH localhost:4000/{{name}}/{{name}}/notes/1 -H 'Content-Type: application/json' \
   -d '{"body": "Edited"}'
-curl -s localhost:4000/{{name}}/notes
-curl -s -X DELETE localhost:4000/{{name}}/notes/1
+curl -s localhost:4000/{{name}}/{{name}}/notes
+curl -s -X DELETE localhost:4000/{{name}}/{{name}}/notes/1
 ```
 
-Or open `http://localhost:4000/{{name}}/docs` to try the routes in the browser.
+Or open `http://localhost:4000/{{name}}/{{name}}/docs` to try the routes in the browser.

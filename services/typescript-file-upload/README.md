@@ -19,24 +19,25 @@ Encore provisions the bucket and the database, and applies the migrations in
 | `DELETE` | `/{{name}}/files/:name` | Delete a file                                  |
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`localhost:4000/{{name}}`. The proxy routes on that first segment and passes the rest of the
+path on, so the service's own `/{{name}}` prefix follows it:
 
 ```sh
 # Upload one file, or several in one request.
-curl -F file=@photo.png localhost:4000/{{name}}/upload
-curl -F a=@notes.txt -F b=@report.pdf localhost:4000/{{name}}/upload
+curl -F file=@photo.png localhost:4000/{{name}}/{{name}}/upload
+curl -F a=@notes.txt -F b=@report.pdf localhost:4000/{{name}}/{{name}}/upload
 
 # List them.
-curl localhost:4000/{{name}}/files
+curl localhost:4000/{{name}}/{{name}}/files
 
 # Download one; a name with spaces or slashes must be URL-encoded.
-curl -o photo.png localhost:4000/{{name}}/files/photo.png
+curl -o photo.png localhost:4000/{{name}}/{{name}}/files/photo.png
 
 # Delete one.
-curl -X DELETE localhost:4000/{{name}}/files/photo.png
+curl -X DELETE localhost:4000/{{name}}/{{name}}/files/photo.png
 ```
 
-Or open `http://localhost:4000/{{name}}/` in a browser to upload from a form.
+Or open `http://localhost:4000/{{name}}/{{name}}/` in a browser to upload from a form.
 
 `POST /{{name}}/upload` answers `201` with the stored files' metadata, or, for a
 browser submitting the page's form, redirects back to the page. A download is

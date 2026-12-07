@@ -33,16 +33,17 @@ query parameters, never part of the SQL text.
 ## Try it locally
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`localhost:4000/{{name}}`. The proxy routes on that first segment and passes the rest of the
+path on, so the service's own `/{{name}}` prefix follows it:
 
 ```bash
-curl -s localhost:4000/{{name}}/todos -d '{"title": "Buy milk"}' -H 'content-type: application/json'
+curl -s localhost:4000/{{name}}/{{name}}/todos -d '{"title": "Buy milk"}' -H 'content-type: application/json'
 # {"id":1,"title":"Buy milk","done":false,"created_at":"..."}
 
-curl -s localhost:4000/{{name}}/todos
-curl -s localhost:4000/{{name}}/todos/1
-curl -s -X PATCH localhost:4000/{{name}}/todos/1 -d '{"done": true}' -H 'content-type: application/json'
-curl -s -X DELETE localhost:4000/{{name}}/todos/1
+curl -s localhost:4000/{{name}}/{{name}}/todos
+curl -s localhost:4000/{{name}}/{{name}}/todos/1
+curl -s -X PATCH localhost:4000/{{name}}/{{name}}/todos/1 -d '{"done": true}' -H 'content-type: application/json'
+curl -s -X DELETE localhost:4000/{{name}}/{{name}}/todos/1
 ```
 
 `encore db shell --database {{ident}}` opens `psql` on the database. `bun run typecheck`

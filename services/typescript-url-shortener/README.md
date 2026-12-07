@@ -20,12 +20,13 @@ Add a schema change as the next numbered file, such as `migrations/2_add_created
 ## Try it locally
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`localhost:4000/{{name}}`. The proxy routes on that first segment and passes the rest of the
+path on, so the service's own `/{{name}}` prefix follows it:
 
 ```bash
-curl -s localhost:4000/{{name}}/url -d '{"url": "https://encore.dev"}'
+curl -s localhost:4000/{{name}}/{{name}}/url -d '{"url": "https://encore.dev"}'
 # {"id":"m1qJ8Fmv","url":"https://encore.dev"}
 
-curl -s localhost:4000/{{name}}/url/m1qJ8Fmv
-curl -s localhost:4000/{{name}}/url
+curl -s localhost:4000/{{name}}/{{name}}/url/m1qJ8Fmv
+curl -s localhost:4000/{{name}}/{{name}}/url
 ```

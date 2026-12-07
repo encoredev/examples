@@ -18,9 +18,9 @@ one, or with one that is invalid or expired, they answer `401`. In your frontend
 with Clerk's `getToken()` (`useAuth().getToken()` in React).
 
 ```bash
-curl localhost:4000/{{name}}/profile -H "Authorization: Bearer $TOKEN"
+curl localhost:4000/{{name}}/{{name}}/profile -H "Authorization: Bearer $TOKEN"
 
-curl localhost:4000/{{name}}/preferences -H "Authorization: Bearer $TOKEN" \
+curl localhost:4000/{{name}}/{{name}}/preferences -H "Authorization: Bearer $TOKEN" \
   -d '{"theme": "dark", "bio": "Hello!"}'
 ```
 

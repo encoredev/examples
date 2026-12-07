@@ -22,18 +22,19 @@ Every response is JSON like `{"success": true, "result": ...}`, or
 
 `encore service new` installs the packages with `bun install`, which also runs `prisma generate`.
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`localhost:4000/{{name}}`. The proxy routes on that first segment and passes the rest of the
+path on, so the service's own `/{{name}}` prefix follows it:
 
 ```bash
-curl -s localhost:4000/{{name}}/users -d '{"name": "John", "surname": "Doe"}'
+curl -s localhost:4000/{{name}}/{{name}}/users -d '{"name": "John", "surname": "Doe"}'
 # {"success":true,"result":{"id":1,"name":"John","surname":"Doe"}}
 
-curl -s localhost:4000/{{name}}/users
-curl -s 'localhost:4000/{{name}}/users?page=1&limit=10'
-curl -s localhost:4000/{{name}}/users/1
-curl -s -X PATCH localhost:4000/{{name}}/users/1 -d '{"name": "Johnny"}'
-curl -s -X DELETE localhost:4000/{{name}}/users/1
-curl -s localhost:4000/{{name}}/count/users
+curl -s localhost:4000/{{name}}/{{name}}/users
+curl -s 'localhost:4000/{{name}}/{{name}}/users?page=1&limit=10'
+curl -s localhost:4000/{{name}}/{{name}}/users/1
+curl -s -X PATCH localhost:4000/{{name}}/{{name}}/users/1 -d '{"name": "Johnny"}'
+curl -s -X DELETE localhost:4000/{{name}}/{{name}}/users/1
+curl -s localhost:4000/{{name}}/{{name}}/count/users
 ```
 
 ## The Prisma client
