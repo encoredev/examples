@@ -19,15 +19,16 @@ migrations in `./migrations`, when the app runs.
 | `GET`  | `/{{name}}/users/:id` | Get one user                                            |
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`localhost:4000/{{name}}`. The proxy routes on that first segment and passes the rest of the
+path on, so the service's own `/{{name}}` prefix follows it:
 
 ```sh
-curl -X POST localhost:4000/{{name}}/users \
+curl -X POST localhost:4000/{{name}}/{{name}}/users \
   -H 'Content-Type: application/json' \
   -d '{"name": "Ada", "email": "ada@example.com"}'
 
-curl localhost:4000/{{name}}/users
-curl localhost:4000/{{name}}/users/1
+curl localhost:4000/{{name}}/{{name}}/users
+curl localhost:4000/{{name}}/{{name}}/users/1
 ```
 
 ## Sending the email

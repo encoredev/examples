@@ -17,14 +17,15 @@ when the app runs.
 | `GET`  | `/{{name}}/payments` | List the completed payments, newest first                 |
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`localhost:4000/{{name}}`. The proxy routes on that first segment and passes the rest of the
+path on, so the service's own `/{{name}}` prefix follows it:
 
 ```sh
-curl -X POST http://localhost:4000/{{name}}/checkout \
+curl -X POST http://localhost:4000/{{name}}/{{name}}/checkout \
   -H 'Content-Type: application/json' -d '{"quantity": 2}'
 # {"id": "cs_test_...", "url": "https://checkout.stripe.com/c/pay/cs_test_..."}
 
-curl http://localhost:4000/{{name}}/payments
+curl http://localhost:4000/{{name}}/{{name}}/payments
 ```
 
 Open the returned `url` to pay; in test mode, the card `4242 4242 4242 4242`
@@ -56,7 +57,7 @@ test-mode events and prints the signing secret to set as `StripeWebhookSecret`:
 
 ```sh
 stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded \
-  --forward-to localhost:4000/{{name}}/webhook
+  --forward-to localhost:4000/{{name}}/{{name}}/webhook
 ```
 
 Once deployed, add an endpoint at `https://<your app's URL>/{{name}}/webhook` in

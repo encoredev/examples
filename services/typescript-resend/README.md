@@ -14,10 +14,11 @@ Encore provisions the topic and the subscription when the app runs.
 | `POST` | `/{{name}}/send` | Queue an email from `{"to": "...", "subject": "...", "html": "..."}` |
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`localhost:4000/{{name}}`. The proxy routes on that first segment and passes the rest of the
+path on, so the service's own `/{{name}}` prefix follows it:
 
 ```sh
-curl -X POST http://localhost:4000/{{name}}/send \
+curl -X POST http://localhost:4000/{{name}}/{{name}}/send \
   -H 'Content-Type: application/json' \
   -d '{"to": "you@example.com", "subject": "Hello", "html": "<p>Hi from Encore!</p>"}'
 # {"message": "Email queued for you@example.com"}

@@ -59,7 +59,8 @@ user's request (`encore service new` asks what the service should do) is matched
   is unset (an empty string in TypeScript), skip the call with a log line or answer 503
   naming the secret. Never verify a signature with an empty key.
 - Include a `README.md` for the user: the routes, with curl examples through the service
-  proxy (`localhost:4000/{{name}}/...`), the secrets to set (`encore secret set --service
+  proxy (`localhost:4000/{{name}}/{{name}}/...`: the proxy routes on the first segment and
+  strips it, so the service's own `/{{name}}` prefix follows), the secrets to set (`encore secret set --service
   <name> <Secret>`) and any other setup step.
 - Give each secret a doc comment saying what it is and where to get a value: `encore service
   new` prints it, with the command that sets it, for every secret the new service declares.
