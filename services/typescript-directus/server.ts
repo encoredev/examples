@@ -7,6 +7,7 @@ import { Database } from '@encore.dev/sdk/storage/postgres'
 import { Database as Redis } from '@encore.dev/sdk/storage/redis'
 import { instrumentHTTP } from '@encore.dev/sdk/tracing/node'
 import { StorageManager } from '@directus/storage'
+import { blogHandler, seedBlog } from './blog.ts'
 import { EncoreBucketDriver } from './storage.ts'
 
 // The path the service is mounted under.
@@ -60,6 +61,10 @@ env.ADMIN_EMAIL ||= 'admin@example.com'
 env.ADMIN_PASSWORD ||= adminPassword() || (local ? 'directus' : '')
 env.STORAGE_LOCATIONS = 'encore'
 
+// Whether Directus is about to be installed on an empty database.
+const installed = await db.queryRow`SELECT to_regclass('directus_collections') IS NOT NULL AS installed`
+const fresh = !installed?.installed
+
 // Install Directus's system tables on the first start and migrate them on
 // later ones, creating the first admin user along with them.
 const bootstrap = spawnSync(process.execPath, ['node_modules/directus/cli.js', 'bootstrap'], {
@@ -74,18 +79,27 @@ storage.registerDriver('encore', EncoreBucketDriver as never)
 storage.registerLocation('encore', { driver: 'encore', options: {} })
 _cache.storage = storage
 
+// A blog with a few sample posts, the first time Directus starts.
+if (fresh) await seedBlog()
+const blog = blogHandler(db.read(), prefix)
+
 // Directus serves its routes from the root, so requests through a gateway lose
-// the prefix before they reach it, and wrapping the server gives every request
-// a trace in Encore. Directus imports node:http as a namespace, which only sees
+// the prefix before they reach it, the blog takes the paths under /blog, and
+// wrapping the server gives every request a trace in Encore. Directus imports node:http as a namespace, which only sees
 // the change once the built-in module's exports are synced.
 const createServer = http.createServer
 http.createServer = ((handler: http.RequestListener) =>
   createServer(
-    instrumentHTTP((req, res) => {
+    instrumentHTTP(async (req, res) => {
       if (req.url === prefix || req.url?.startsWith(`${prefix}/`)) {
         req.url = req.url.slice(prefix.length) || '/'
       }
-      return handler(req, res)
+      const served = await blog(req, res).catch((err) => {
+        console.error(err)
+        res.writeHead(500).end()
+        return true
+      })
+      if (!served) handler(req, res)
     }),
   )) as typeof http.createServer
 syncBuiltinESMExports()

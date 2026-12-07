@@ -3,7 +3,7 @@ import type { ReadableStream } from 'node:stream/web'
 import { Bucket } from '@encore.dev/sdk/storage/objects'
 
 /** Files uploaded to Directus, stored in a bucket Encore provisions. */
-const files = new Bucket('{{kebab}}-files')
+export const files = new Bucket('{{kebab}}-files')
 
 type Range = { start?: number; end?: number }
 

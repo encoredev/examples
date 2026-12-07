@@ -16,10 +16,21 @@ Every start bootstraps Directus: the first one installs its system tables and
 creates the admin user `admin@example.com`, and later ones apply the migrations
 of a newer Directus version. Directus needs Node.js 26 or later.
 
+## The blog
+
+The first start also creates a `posts` collection with a few sample posts, and
+the service serves the published ones as a small blog at `/{{name}}/blog`
+(`blog.ts`). Edit a post in the Studio, give it a cover image or publish the
+draft, and reload the blog to see the change. The blog reads the posts straight
+from the database and serves cover images from the bucket, and it is a starting
+point to replace with your own site, which can also read the posts from the
+Directus API.
+
 ## Running it
 
 With `encore run` running, the Studio is at
-`http://localhost:4000/{{name}}/admin` through the service proxy. Log in as
+`http://localhost:4000/{{name}}/admin` and the blog at
+`http://localhost:4000/{{name}}/blog`, through the service proxy. Log in as
 `admin@example.com` with the password `directus`. The REST and GraphQL APIs are
 served under the same path:
 
@@ -28,8 +39,8 @@ served under the same path:
 curl -s localhost:4000/{{name}}/auth/login -H 'Content-Type: application/json' \
   -d '{"email":"admin@example.com","password":"directus"}'
 
-# List the files uploaded through the Studio.
-curl -s localhost:4000/{{name}}/files -H 'Authorization: Bearer <access_token>'
+# List the posts.
+curl -s localhost:4000/{{name}}/items/posts -H 'Authorization: Bearer <access_token>'
 ```
 
 ## Serving it through a gateway
