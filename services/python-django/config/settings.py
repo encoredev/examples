@@ -17,11 +17,10 @@ DEBUG = LOCAL
 # Set it with `encore secret set --service {{name}} DjangoSecretKey`; locally a
 # fixed development key stands in until you do.
 secret_key = secrets.Secret[str]("DjangoSecretKey")
-try:
-    SECRET_KEY = secret_key.value
-except KeyError:
+SECRET_KEY = secret_key.value
+if not SECRET_KEY:
     if not LOCAL:
-        raise ImproperlyConfigured("set the DjangoSecretKey secret") from None
+        raise ImproperlyConfigured("set the DjangoSecretKey secret")
     SECRET_KEY = "django-insecure-local-development-only"
 
 # Requests reach the service through Encore's proxy, which decides which
