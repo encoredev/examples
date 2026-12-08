@@ -98,6 +98,7 @@ empty app:
 | Template | Languages | Description |
 | -- | -- | -- |
 | [`hello-world`](apps/hello-world) | TypeScript | Hello World |
+| [`nextjs-postgres`](apps/nextjs-postgres) | TypeScript | Next.js with Postgres |
 | [`uptime`](apps/uptime) | TypeScript, Go, Python | Uptime Monitor |
 
 [`apps/README.md`](apps/README.md) describes how to write one.

@@ -1,0 +1,6 @@
+{
+  "name": "web",
+  "lang": "typescript",
+  "frontend": {},
+  "dev": { "cmd": ["bun", "run", "dev"] }
+}
