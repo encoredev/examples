@@ -190,7 +190,20 @@ type SiteStatus struct {
 	CheckedAt time.Time `json:"checked_at"`
 }
 
+// status lists the latest check of each site the site service still has.
 func status(w http.ResponseWriter, r *http.Request) {
+	var list struct {
+		Sites []Site `json:"sites"`
+	}
+	if err := getSites(r.Context(), "/site/sites", &list); err != nil {
+		internalError(w, r, err)
+		return
+	}
+	current := make(map[int64]bool, len(list.Sites))
+	for _, site := range list.Sites {
+		current[site.ID] = true
+	}
+
 	rows, err := db.Query(r.Context(), `
 		SELECT DISTINCT ON (site_id) site_id, up, checked_at
 		FROM checks
@@ -209,7 +222,9 @@ func status(w http.ResponseWriter, r *http.Request) {
 			internalError(w, r, err)
 			return
 		}
-		sites = append(sites, s)
+		if current[s.ID] {
+			sites = append(sites, s)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		internalError(w, r, err)
