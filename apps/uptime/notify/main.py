@@ -22,8 +22,18 @@ from pydantic import BaseModel
 db = postgres.Database("notify", migrations="./migrations")
 
 # The Slack incoming webhook to post to (https://api.slack.com/messaging/webhooks).
-# Locally an unset secret reads as "", and alerts are only logged.
+# While it is unset, alerts are only logged.
 slack_webhook_url = Secret[str]("SlackWebhookURL")
+
+
+def webhook() -> str:
+    """The webhook URL, or "" if the secret is unset."""
+    try:
+        return slack_webhook_url.value
+    except KeyError:
+        # Deployed, an unset secret raises KeyError. Locally it reads as "".
+        return ""
+
 
 logging.basicConfig(level=logging.INFO, handlers=[StructuredLogHandler()])
 logger = logging.getLogger(__name__)
@@ -46,28 +56,30 @@ status_changes = pubsub.Topic[StatusChange].named("status-changes")
 async def notify(message: pubsub.Message[StatusChange]) -> None:
     change = message.data
     text = f"*{change.site.url} is {'back up.' if change.up else 'down!'}*"
+
+    # Post first, so a failed post that Pub/Sub retries stores no alert twice.
+    url = webhook()
+    if not url:
+        logger.info("SlackWebhookURL is not set, skipping Slack", extra={"text": text})
+    else:
+        async with httpx.AsyncClient(timeout=10) as client:
+            try:
+                resp = await client.post(url, json={"text": text})
+            except httpx.HTTPError:
+                # Not the error itself: it can quote the webhook URL, which is a secret.
+                raise RuntimeError(
+                    "notify slack: the request to the webhook failed"
+                ) from None
+            if resp.is_error:
+                raise RuntimeError(f"notify slack: {resp.status_code}: {resp.text}")
+        logger.info("notified slack", extra={"text": text})
+
     await db.exec(
         "INSERT INTO alerts (site_id, url, up) VALUES ($1, $2, $3)",
         change.site.id,
         change.site.url,
         change.up,
     )
-
-    webhook = slack_webhook_url.value
-    if not webhook:
-        logger.info("SlackWebhookURL is not set, skipping Slack", extra={"text": text})
-        return
-    async with httpx.AsyncClient(timeout=10) as client:
-        try:
-            resp = await client.post(webhook, json={"text": text})
-        except httpx.HTTPError:
-            # Not the error itself: it can quote the webhook URL, which is a secret.
-            raise RuntimeError(
-                "notify slack: the request to the webhook failed"
-            ) from None
-        if resp.is_error:
-            raise RuntimeError(f"notify slack: {resp.status_code}: {resp.text}")
-    logger.info("notified slack", extra={"text": text})
 
 
 slack = pubsub.Subscription[StatusChange](status_changes, "slack", handler=notify)

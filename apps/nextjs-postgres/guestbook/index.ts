@@ -21,10 +21,10 @@ type Entry = {
 const maxName = 80;
 const maxMessage = 500;
 
-type Row = { id: string; name: string; message: string; created_at: Date };
+type Row = { id: number; name: string; message: string; created_at: Date };
 
 function toEntry(r: Row): Entry {
-  return { id: Number(r.id), name: r.name, message: r.message, createdAt: r.created_at.toISOString() };
+  return { id: r.id, name: r.name, message: r.message, createdAt: r.created_at.toISOString() };
 }
 
 async function listEntries(): Promise<Response> {

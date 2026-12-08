@@ -8,7 +8,8 @@ A full-stack guestbook built from two Encore services:
 | `guestbook` | A TypeScript API that stores the entries in Postgres.                     |
 
 `web` calls `guestbook` from server-side code with `@encore.dev/sdk/services`.
-The `api` gateway (`gateway/encore.gateway.json`) exposes `guestbook`.
+The `api` gateway (`gateway/encore.gateway.json`) routes `/guestbook/...` to
+`guestbook` and every other path to `web`.
 
 ## Run it
 
@@ -16,7 +17,8 @@ The `api` gateway (`gateway/encore.gateway.json`) exposes `guestbook`.
 encore run
 ```
 
-Open the guestbook at `http://web.localhost:4000`.
+Open the guestbook at `http://web.localhost:4000`. Once deployed, it is at the root of
+the environment's address, which the `api` gateway serves.
 
 ## Try the API
 

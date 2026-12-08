@@ -37,7 +37,8 @@ curl http://api.localhost:4000/notify/alerts
 
 ## Slack
 
-Without a webhook, `notify` logs each alert. To post to Slack, create an
+Without a webhook, locally or deployed, `notify` only logs and stores each
+alert. To post to Slack, create an
 [incoming webhook](https://api.slack.com/messaging/webhooks) and set it on
 this machine:
 

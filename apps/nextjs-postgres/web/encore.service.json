@@ -2,5 +2,8 @@
   "name": "web",
   "lang": "typescript",
   "frontend": {},
-  "dev": { "cmd": ["bun", "run", "dev"] }
+  "dev": { "cmd": ["bun", "run", "dev"] },
+  "api": {
+    "expose": [{ "gateway": "api", "path": "/{*path}" }]
+  }
 }

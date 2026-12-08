@@ -51,7 +51,7 @@ async function addSite(req: Request): Promise<Response> {
   return json(site, 201);
 }
 
-async function getSite(req: BunRequest<"/:id">): Promise<Response> {
+async function getSite(req: BunRequest<"/site/sites/:id">): Promise<Response> {
   const id = siteId(req);
   if (id === undefined) {
     return error("the site id must be a number", 400);
@@ -60,7 +60,7 @@ async function getSite(req: BunRequest<"/:id">): Promise<Response> {
   return site ? json(site) : error("no such site", 404);
 }
 
-async function deleteSite(req: BunRequest<"/:id">): Promise<Response> {
+async function deleteSite(req: BunRequest<"/site/sites/:id">): Promise<Response> {
   const id = siteId(req);
   if (id === undefined) {
     return error("the site id must be a number", 400);
@@ -72,7 +72,7 @@ async function deleteSite(req: BunRequest<"/:id">): Promise<Response> {
   return new Response(null, { status: 204 });
 }
 
-function siteId(req: BunRequest<"/:id">): number | undefined {
+function siteId(req: BunRequest<"/site/sites/:id">): number | undefined {
   const id = Number(req.params.id);
   return Number.isSafeInteger(id) && id > 0 ? id : undefined;
 }
