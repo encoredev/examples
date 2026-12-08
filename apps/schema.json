@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/encoredev/examples/blob/main/apps/schema.json",
+  "title": "Encore app template metadata",
+  "description": "The meta.json of an app template under apps/. The template's id is the name of its directory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "description", "langs"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The path to this schema, for editors."
+    },
+    "title": {
+      "type": "string",
+      "description": "A short human-readable name, shown in the template picker.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "description": {
+      "type": "string",
+      "description": "What the app does, in a sentence or two. Shown in the picker, so say what it is for rather than how it is built.",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "langs": {
+      "type": "array",
+      "description": "The languages the app's services are written in, the main one first. Every service's \"lang\" in its encore.service.json must be listed.",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["go", "typescript", "rust", "python"]
+      }
+    },
+    "tags": {
+      "type": "array",
+      "description": "Lowercase keywords for what the app uses or does, such as \"postgres\", \"pubsub\" or \"cron\".",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 30
+      },
+      "uniqueItems": true
+    }
+  }
+}

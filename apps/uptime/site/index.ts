@@ -1,0 +1,115 @@
+// The site service keeps the list of websites to monitor.
+//
+//   GET    /site/sites      list the sites
+//   POST   /site/sites      add a site, from {"url": "..."}
+//   GET    /site/sites/:id  get one site
+//   DELETE /site/sites/:id  stop monitoring a site
+import log from "@encore.dev/sdk/log";
+import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { Database } from "@encore.dev/sdk/storage/postgres";
+import type { BunRequest } from "bun";
+
+// Encore provisions the database and applies ./migrations before the service starts.
+const db = new Database("site", { migrations: "./migrations" });
+
+/** A monitored website. */
+type Site = {
+  id: number;
+  /** The site's address. Without a scheme, it is checked over https. */
+  url: string;
+};
+
+// At most this many sites can be monitored, to limit abuse.
+const maxSites = 20;
+
+async function listSites(): Promise<Response> {
+  const sites = await db.queryAll<Site>`SELECT id, url FROM sites ORDER BY id`;
+  return json({ sites });
+}
+
+async function addSite(req: Request): Promise<Response> {
+  const body = (await req.json().catch(() => undefined)) as { url?: unknown } | null | undefined;
+  const url = typeof body?.url === "string" ? body.url.trim() : "";
+  if (url === "") {
+    return error('the body must be JSON like {"url": "example.com"}', 400);
+  }
+
+  const count = await db.queryRow<{ n: number }>`SELECT count(*)::int AS n FROM sites`;
+  if ((count?.n ?? 0) >= maxSites) {
+    return error(`too many sites: at most ${maxSites} can be monitored`, 429);
+  }
+
+  const site = await db.queryRow<Site>`
+    INSERT INTO sites (url) VALUES (${url})
+    ON CONFLICT (url) DO NOTHING
+    RETURNING id, url
+  `;
+  if (!site) {
+    return error("the site is already being monitored", 409);
+  }
+  log.info("added site", { site: site.url });
+  return json(site, 201);
+}
+
+async function getSite(req: BunRequest<"/:id">): Promise<Response> {
+  const id = siteId(req);
+  if (id === undefined) {
+    return error("the site id must be a number", 400);
+  }
+  const site = await db.queryRow<Site>`SELECT id, url FROM sites WHERE id = ${id}`;
+  return site ? json(site) : error("no such site", 404);
+}
+
+async function deleteSite(req: BunRequest<"/:id">): Promise<Response> {
+  const id = siteId(req);
+  if (id === undefined) {
+    return error("the site id must be a number", 400);
+  }
+  const { rowsAffected } = await db.exec`DELETE FROM sites WHERE id = ${id}`;
+  if (rowsAffected === 0n) {
+    return error("no such site", 404);
+  }
+  return new Response(null, { status: 204 });
+}
+
+function siteId(req: BunRequest<"/:id">): number | undefined {
+  const id = Number(req.params.id);
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
+
+function json(body: unknown, status = 200): Response {
+  return Response.json(body, { status });
+}
+
+function error(message: string, status: number): Response {
+  return json({ error: message }, status);
+}
+
+// Encore's local run supplies ENCORE_LISTEN_ADDR as host:port. Run on its own,
+// this falls back to PORT and then to 8080.
+function listenAddr(): { hostname?: string; port: number } {
+  const addr = process.env.ENCORE_LISTEN_ADDR;
+  if (addr) {
+    const at = addr.lastIndexOf(":");
+    return { hostname: addr.slice(0, at) || undefined, port: Number(addr.slice(at + 1)) };
+  }
+  return { port: Number(process.env.PORT ?? 8080) };
+}
+
+const server = Bun.serve({
+  ...listenAddr(),
+  routes: {
+    "/site/sites": { GET: listSites, POST: addSite },
+    "/site/sites/:id": { GET: getSite, DELETE: deleteSite },
+  },
+  fetch: () => error("not found", 404),
+  error: (err) => {
+    log.error(err, "request failed");
+    return error("internal error", 500);
+  },
+});
+
+log.info("listening", { addr: `${server.hostname}:${server.port}` });
+
+// On shutdown, finish the requests in flight before Encore flushes telemetry.
+onShutdown(() => server.stop());

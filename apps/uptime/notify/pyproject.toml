@@ -1,0 +1,10 @@
+[project]
+name = "notify"
+version = "0.1.0"
+description = "Posts to Slack when a monitored site goes down or comes back up"
+requires-python = ">=3.14"
+dependencies = [
+    "encore-dev=={{sdk_version}}",
+    "fastapi>=0.143",
+    "httpx>=0.28",
+]

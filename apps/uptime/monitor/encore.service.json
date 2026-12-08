@@ -1,0 +1,11 @@
+{
+  "name": "monitor",
+  "lang": "go",
+  "api": {
+    "specs": [{ "type": "http", "prefix": "/monitor", "name": "monitor" }],
+    "expose": [
+      { "gateway": "api", "path": "/monitor" },
+      { "gateway": "api", "path": "/monitor/{*rest}" }
+    ]
+  }
+}

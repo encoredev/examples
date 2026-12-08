@@ -1,0 +1,62 @@
+# {{name}}
+
+An uptime monitor built from three Encore services, each in a different language:
+
+| Service   | Language   | Does                                                                  |
+| --------- | ---------- | --------------------------------------------------------------------- |
+| `site`    | TypeScript | Keeps the list of sites to monitor, in Postgres.                       |
+| `monitor` | Go         | Checks each site hourly, records the result, publishes status changes. |
+| `notify`  | Python     | Subscribes to status changes and posts them to Slack.                  |
+
+`monitor` reads the sites from `site` over HTTP, and publishes to the
+`status-changes` Pub/Sub topic, which `notify` subscribes to. The `api`
+gateway (`gateway/encore.gateway.json`) exposes all three services.
+
+## Run it
+
+```bash
+encore run
+```
+
+## Try it
+
+```bash
+# Monitor a site, and one that is down
+curl -X POST http://api.localhost:4000/site/sites -d '{"url": "encore.dev"}'
+curl -X POST http://api.localhost:4000/site/sites -d '{"url": "http://localhost:1"}'
+
+# Check every site now (the cron job does this hourly once deployed)
+curl -X POST http://api.localhost:4000/monitor/check-all
+
+# Each site's latest check
+curl http://api.localhost:4000/monitor/status
+
+# The alerts notify sent for sites that went down or came back up
+curl http://api.localhost:4000/notify/alerts
+```
+
+## Slack
+
+Without a webhook, `notify` logs each alert. To post to Slack, create an
+[incoming webhook](https://api.slack.com/messaging/webhooks) and set it on
+this machine:
+
+```bash
+encore secret set notify.SlackWebhookURL
+```
+
+For a deployed environment, add `--type`, such as `--type dev,prod`.
+
+## Endpoints
+
+| Method | Path                     | Service |
+| ------ | ------------------------ | ------- |
+| GET    | `/site/sites`            | site    |
+| POST   | `/site/sites`            | site    |
+| GET    | `/site/sites/{id}`       | site    |
+| DELETE | `/site/sites/{id}`       | site    |
+| POST   | `/monitor/check/{id}`    | monitor |
+| POST   | `/monitor/check-all`     | monitor |
+| GET    | `/monitor/status`        | monitor |
+| GET    | `/notify/alerts`         | notify  |
+| GET    | `/notify/docs`           | notify  |
