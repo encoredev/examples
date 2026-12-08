@@ -1,0 +1,8 @@
+{
+  "name": "hello",
+  "lang": "rust",
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/hello/{*rest}" }]
+  }
+}

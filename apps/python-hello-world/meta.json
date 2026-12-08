@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema.json",
+  "title": "Hello World in Python",
+  "description": "A single Python service on FastAPI with one endpoint that greets you by name. The smallest Python app to start from.",
+  "langs": ["python"],
+  "tags": ["http", "starter", "fastapi"]
+}
