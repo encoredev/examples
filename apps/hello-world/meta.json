@@ -1,7 +1,0 @@
-{
-  "$schema": "../schema.json",
-  "title": "Hello World",
-  "description": "A single TypeScript service with one endpoint that greets you by name. The smallest app to start from.",
-  "langs": ["typescript"],
-  "tags": ["http", "starter"]
-}
