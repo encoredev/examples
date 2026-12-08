@@ -14,7 +14,7 @@ type Entry = {
   id: number;
   name: string;
   message: string;
-  createdAt: string;
+  created_at: string;
 };
 
 // The limits on a name's and a message's length, in characters.
@@ -24,7 +24,7 @@ const maxMessage = 500;
 type Row = { id: number; name: string; message: string; created_at: Date };
 
 function toEntry(r: Row): Entry {
-  return { id: r.id, name: r.name, message: r.message, createdAt: r.created_at.toISOString() };
+  return { id: r.id, name: r.name, message: r.message, created_at: r.created_at.toISOString() };
 }
 
 async function listEntries(): Promise<Response> {

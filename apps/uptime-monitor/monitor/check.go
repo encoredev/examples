@@ -6,10 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"sdk.encore.dev/v2/cron"
@@ -72,8 +75,32 @@ func getSites(ctx context.Context, path string, v any) error {
 	return json.NewDecoder(resp.Body).Decode(v)
 }
 
-// pingClient gives up on a site that takes longer than this to answer.
-var pingClient = &http.Client{Timeout: 10 * time.Second}
+// pingClient gives up on a site that takes longer than this to answer, and
+// connects only to public addresses: a site's URL comes from whoever calls the
+// site service, so it must not reach this app's own network.
+var pingClient = &http.Client{
+	Timeout: 10 * time.Second,
+	Transport: &http.Transport{
+		DialContext: (&net.Dialer{Control: publicOnly}).DialContext,
+	},
+}
+
+// cgnat is the shared address space (RFC 6598), private in practice.
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
+// publicOnly refuses a connection to a loopback, private, link-local or other
+// non-public address. It runs after DNS resolution, for redirects too.
+func publicOnly(_, address string, _ syscall.RawConn) error {
+	ap, err := netip.ParseAddrPort(address)
+	if err != nil {
+		return err
+	}
+	ip := ap.Addr().Unmap()
+	if !ip.IsGlobalUnicast() || ip.IsPrivate() || cgnat.Contains(ip) {
+		return fmt.Errorf("%s is not a public address", ip)
+	}
+	return nil
+}
 
 // ping reports whether url answers a GET without an error status. A url
 // without a scheme is requested over https.
@@ -93,14 +120,26 @@ func ping(ctx context.Context, url string) bool {
 	return resp.StatusCode < 400
 }
 
-// check pings site, publishes a StatusChange if its status changed since the
-// last check, and records the check.
+// check pings site, records the check, and publishes a StatusChange if the
+// site's status changed since its last check.
 func check(ctx context.Context, site Site) (up bool, err error) {
 	up = ping(ctx, site.URL)
 
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+
+	// Checks of the same site that run at once take turns from here, so each
+	// sees the one before it and a change is published once.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, site.ID); err != nil {
+		return false, err
+	}
+
 	// A site never checked before counts as having been up.
 	wasUp := true
-	err = db.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT up FROM checks
 		WHERE site_id = $1
 		ORDER BY checked_at DESC
@@ -109,17 +148,19 @@ func check(ctx context.Context, site Site) (up bool, err error) {
 	if err != nil && !errors.Is(err, postgres.ErrNoRows) {
 		return false, err
 	}
+
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO checks (site_id, up, checked_at)
+		VALUES ($1, $2, NOW())
+	`, site.ID, up); err != nil {
+		return false, err
+	}
 	if up != wasUp {
 		if _, err := StatusChanges.Publish(ctx, &StatusChange{Site: site, Up: up}); err != nil {
 			return false, err
 		}
 	}
-
-	_, err = db.Exec(ctx, `
-		INSERT INTO checks (site_id, up, checked_at)
-		VALUES ($1, $2, NOW())
-	`, site.ID, up)
-	return up, err
+	return up, tx.Commit()
 }
 
 func checkOne(w http.ResponseWriter, r *http.Request) {

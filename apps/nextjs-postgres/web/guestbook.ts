@@ -13,7 +13,7 @@ export type Entry = {
   id: number;
   name: string;
   message: string;
-  createdAt: string;
+  created_at: string;
 };
 
 /** Returns the newest entries, newest first. */

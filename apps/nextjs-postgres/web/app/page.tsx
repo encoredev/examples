@@ -37,7 +37,7 @@ export default async function Home({
               <p className="message">{e.message}</p>
               <p className="meta">
                 <strong>{e.name}</strong>{" "}
-                <time dateTime={e.createdAt}>{e.createdAt.slice(0, 16).replace("T", " ")} UTC</time>
+                <time dateTime={e.created_at}>{e.created_at.slice(0, 16).replace("T", " ")} UTC</time>
               </p>
             </li>
           ))}

@@ -23,7 +23,7 @@ encore run
 ```bash
 # Monitor a site, and one that is down
 curl -X POST http://api.localhost:4000/site/sites -d '{"url": "encore.dev"}'
-curl -X POST http://api.localhost:4000/site/sites -d '{"url": "http://localhost:1"}'
+curl -X POST http://api.localhost:4000/site/sites -d '{"url": "does-not-exist.invalid"}'
 
 # Check every site now (the cron job does this hourly once deployed)
 curl -X POST http://api.localhost:4000/monitor/check-all
