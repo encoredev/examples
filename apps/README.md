@@ -23,15 +23,17 @@ services, the main one first.
 
 - Include `gateway/encore.gateway.json` with `{ "name": "api" }`. Only a gateway named
   `api` is served at the environment's own address once deployed.
-- Give every service fixed names and expose its prefix on the gateway with two rules, one
-  for the prefix itself and one for everything under it:
+- Give every service fixed names, describe its endpoints in an OpenAPI spec, and expose
+  everything under its prefix on the gateway:
 
   ```json
-  "expose": [
-    { "gateway": "api", "path": "/site" },
-    { "gateway": "api", "path": "/site/{*rest}" }
-  ]
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/site/{*rest}" }]
+  }
   ```
+
+  The spec is what the dashboards list and call, so give request fields an `example`.
 
 - Each `encore.service.json`'s `lang` must be listed in `langs`.
 - The placeholders are filled in as in service templates, but `{{name}}`, `{{ident}}` and

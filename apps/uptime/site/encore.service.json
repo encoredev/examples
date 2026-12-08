@@ -4,10 +4,7 @@
   "runtime": "bun",
   "dev": { "cmd": ["bun", "run", "start"] },
   "api": {
-    "specs": [{ "type": "http", "prefix": "/site", "name": "site" }],
-    "expose": [
-      { "gateway": "api", "path": "/site" },
-      { "gateway": "api", "path": "/site/{*rest}" }
-    ]
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/site/{*rest}" }]
   }
 }

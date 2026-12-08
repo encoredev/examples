@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info: { title: notify, version: "1.0" }
+paths:
+  /notify/alerts:
+    get:
+      operationId: listAlerts
+      summary: The 50 most recent alerts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alerts]
+                properties:
+                  alerts:
+                    type: array
+                    items: { $ref: "#/components/schemas/Alert" }
+components:
+  schemas:
+    Alert:
+      type: object
+      required: [site_id, url, up, sent_at]
+      properties:
+        site_id: { type: integer }
+        url: { type: string }
+        up: { type: boolean }
+        sent_at: { type: string, format: date-time }

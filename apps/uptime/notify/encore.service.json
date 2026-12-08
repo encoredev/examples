@@ -3,10 +3,7 @@
   "lang": "python",
   "dev": { "cmd": ["uv", "run", "main.py"] },
   "api": {
-    "specs": [{ "type": "http", "prefix": "/notify", "name": "notify" }],
-    "expose": [
-      { "gateway": "api", "path": "/notify" },
-      { "gateway": "api", "path": "/notify/{*rest}" }
-    ]
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/notify/{*rest}" }]
   }
 }
