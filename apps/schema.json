@@ -41,6 +41,7 @@
         "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
         "maxLength": 30
       },
+      "maxItems": 10,
       "uniqueItems": true
     }
   }
