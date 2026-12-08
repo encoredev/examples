@@ -53,9 +53,16 @@ class StatusChange(BaseModel):
 status_changes = pubsub.Topic[StatusChange].named("status-changes")
 
 
+def slack_escape(text: str) -> str:
+    """Escapes text for Slack's markup, so it can't add mentions or links."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 async def notify(message: pubsub.Message[StatusChange]) -> None:
     change = message.data
-    text = f"*{change.site.url} is {'back up.' if change.up else 'down!'}*"
+    text = (
+        f"*{slack_escape(change.site.url)} is {'back up.' if change.up else 'down!'}*"
+    )
 
     # Post first, so a failed post that Pub/Sub retries stores no alert twice.
     url = webhook()

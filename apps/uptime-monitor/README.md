@@ -50,6 +50,9 @@ For a deployed environment, add `--type`, such as `--type dev,prod`.
 
 ## Endpoints
 
+All endpoints are public once deployed: anyone with the environment's address can add,
+remove and check sites. Add authentication before you rely on it.
+
 | Method | Path                     | Service |
 | ------ | ------------------------ | ------- |
 | GET    | `/site/sites`            | site    |

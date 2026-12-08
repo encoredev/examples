@@ -30,7 +30,7 @@ paths:
               properties:
                 url:
                   type: string
-                  description: The site's address. Without a scheme, it is checked over https.
+                  description: The site's address, http or https. Without a scheme, https is assumed.
                   example: encore.dev
       responses:
         "201":

@@ -23,8 +23,10 @@ services, the main one first.
 
 - Include `gateway/encore.gateway.json` with `{ "name": "api" }`. Only a gateway named
   `api` is served at the environment's own address once deployed.
-- Give every service fixed names, describe its endpoints in an OpenAPI spec, and expose
-  everything under its prefix on the gateway:
+- Give every service fixed names and describe its API in a spec: OpenAPI for HTTP
+  endpoints, a GraphQL schema, or gRPC protos. Expose on the gateway what an outside client
+  needs, such as everything under the service's prefix. Services call each other's
+  endpoints, and cron jobs reach theirs, without it:
 
   ```json
   "api": {

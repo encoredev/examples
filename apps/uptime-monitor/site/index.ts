@@ -15,7 +15,7 @@ const db = new Database("site", { migrations: "./migrations" });
 /** A monitored website. */
 type Site = {
   id: number;
-  /** The site's address. Without a scheme, it is checked over https. */
+  /** The site's address, a full http or https URL. */
   url: string;
 };
 
@@ -29,9 +29,12 @@ async function listSites(): Promise<Response> {
 
 async function addSite(req: Request): Promise<Response> {
   const body = (await req.json().catch(() => undefined)) as { url?: unknown } | null | undefined;
-  const url = typeof body?.url === "string" ? body.url.trim() : "";
-  if (url === "") {
+  if (typeof body?.url !== "string" || body.url.trim() === "") {
     return error('the body must be JSON like {"url": "example.com"}', 400);
+  }
+  const url = normalizeURL(body.url.trim());
+  if (url === undefined) {
+    return error("the url must be an http or https address, such as example.com", 400);
   }
 
   const count = await db.queryRow<{ n: number }>`SELECT count(*)::int AS n FROM sites`;
@@ -70,6 +73,23 @@ async function deleteSite(req: BunRequest<"/site/sites/:id">): Promise<Response>
     return error("no such site", 404);
   }
   return new Response(null, { status: 204 });
+}
+
+// Returns raw as a full http(s) URL, assuming https without a scheme, or
+// undefined if it isn't one. Parsing percent-encodes characters such as < and
+// >, so the URL is safe to show in Slack's markup.
+function normalizeURL(raw: string): string | undefined {
+  if (raw.length > 2048) return undefined;
+  const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
+  let url: URL;
+  try {
+    url = new URL(hasScheme ? raw : `https://${raw}`);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
+  if (url.hostname === "" || url.username !== "" || url.password !== "") return undefined;
+  return url.href;
 }
 
 function siteId(req: BunRequest<"/site/sites/:id">): number | undefined {
