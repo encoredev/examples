@@ -1,6 +1,6 @@
 {
   "$schema": "../schema.json",
-  "title": "Hello World in Go",
+  "title": "Hello World",
   "description": "A single Go service with one endpoint that greets you by name. The smallest Go app to start from.",
   "langs": ["go"],
   "tags": ["http", "starter"]

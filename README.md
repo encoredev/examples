@@ -97,10 +97,10 @@ empty app:
 
 | Template | Languages | Description |
 | -- | -- | -- |
-| [`hello-world-go`](apps/hello-world-go) | Go | Hello World in Go |
-| [`hello-world-python`](apps/hello-world-python) | Python | Hello World in Python |
-| [`hello-world-rust`](apps/hello-world-rust) | Rust | Hello World in Rust |
-| [`hello-world-typescript`](apps/hello-world-typescript) | TypeScript | Hello World in TypeScript |
+| [`hello-world-go`](apps/hello-world-go) | Go | Hello World |
+| [`hello-world-python`](apps/hello-world-python) | Python | Hello World |
+| [`hello-world-rust`](apps/hello-world-rust) | Rust | Hello World |
+| [`hello-world-typescript`](apps/hello-world-typescript) | TypeScript | Hello World |
 | [`nextjs-postgres`](apps/nextjs-postgres) | TypeScript | Next.js with Postgres |
 | [`uptime-monitor`](apps/uptime-monitor) | TypeScript, Go, Python | Uptime Monitor |
 
