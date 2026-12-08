@@ -24,9 +24,11 @@ var db = postgres.NewDatabase("monitor", postgres.DatabaseConfig{
 	Migrations: "migrations",
 })
 
-// The cron job checks every site once an hour. Encore sends a POST for its
-// path when it is due; locally nothing runs it, so POST the path yourself.
-var _ = cron.NewJob("check-all", cron.JobConfig{
+// checkAllJob checks every site once an hour: when it is due, Encore sends a
+// POST for its Path, which main.go routes to checkAll. Locally it doesn't run
+// on its schedule: run `encore cron trigger check-all`, or POST the path
+// yourself.
+var checkAllJob = cron.NewJob("check-all", cron.JobConfig{
 	Title: "Check all sites",
 	Path:  "/monitor/check-all",
 	Every: 1 * cron.Hour,

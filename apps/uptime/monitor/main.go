@@ -8,37 +8,25 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
-	"log"
 	"log/slog"
 	"net/http"
-	"os"
 
 	encore "sdk.encore.dev/v2"
 	"sdk.encore.dev/v2/env"
-	"sdk.encore.dev/v2/shutdown"
 )
 
 func main() {
 	slog.SetDefault(slog.New(env.NewLogHandler(&env.LogHandlerOptions{Name: "monitor"})))
-	encore.Start()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /monitor/check/{id}", checkOne)
-	// The cron job's path, in check.go.
-	mux.HandleFunc("POST /monitor/check-all", checkAll)
+	// The cron job's path, declared in check.go.
+	mux.HandleFunc("POST "+checkAllJob.Path, checkAll)
 	mux.HandleFunc("GET /monitor/status", status)
 
-	addr := listenAddr()
-	slog.Info("listening", "addr", addr)
-	srv := &http.Server{Addr: addr, Handler: mux}
-	// On SIGTERM, Encore drains the server before it closes the database.
-	shutdown.OnShutdown(srv.Shutdown)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
-	}
-	// Encore exits once the shutdown completes.
-	select {}
+	// Serve until Encore shuts the service down, tracing each request. On
+	// SIGTERM, the requests in flight finish before Encore closes the database.
+	encore.Run(mux)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -57,17 +45,4 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 func internalError(w http.ResponseWriter, r *http.Request, err error) {
 	slog.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "err", err)
 	writeError(w, http.StatusInternalServerError, "internal error")
-}
-
-// listenAddr is where to serve. Encore's local run supplies
-// ENCORE_LISTEN_ADDR; run on its own, this falls back to PORT and then to 8080.
-func listenAddr() string {
-	if addr := os.Getenv("ENCORE_LISTEN_ADDR"); addr != "" {
-		return addr
-	}
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	return ":" + port
 }
