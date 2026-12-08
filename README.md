@@ -90,6 +90,17 @@ The categories are the picker's tabs:
 | [`rust-axum`](services/rust-axum) | framework | Axum REST API with Postgres |
 | [`rust-hello-world`](services/rust-hello-world) | demo | Hello World |
 
+## App templates
+
+[`apps/`](apps) holds whole apps that `encore app new` offers as a starting point, next to an
+empty app:
+
+| Template | Languages | Description |
+| -- | -- | -- |
+| [`uptime`](apps/uptime) | TypeScript, Go, Python | Uptime Monitor |
+
+[`apps/README.md`](apps/README.md) describes how to write one.
+
 ## Contribute a template
 
 [`services/README.md`](services/README.md) describes how to write a template, and
