@@ -50,5 +50,5 @@ services, the main one first.
 Point `app new` at this directory instead of the Encore Platform:
 
 ```bash
-ENCORE_APP_TEMPLATES_DIR=$PWD/apps encore app new my-app --template uptime
+ENCORE_APP_TEMPLATES_DIR=$PWD/apps encore app new my-app --template uptime-monitor
 ```

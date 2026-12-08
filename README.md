@@ -102,7 +102,7 @@ empty app:
 | [`python-hello-world`](apps/python-hello-world) | Python | Hello World in Python |
 | [`rust-hello-world`](apps/rust-hello-world) | Rust | Hello World in Rust |
 | [`typescript-hello-world`](apps/typescript-hello-world) | TypeScript | Hello World in TypeScript |
-| [`uptime`](apps/uptime) | TypeScript, Go, Python | Uptime Monitor |
+| [`uptime-monitor`](apps/uptime-monitor) | TypeScript, Go, Python | Uptime Monitor |
 
 [`apps/README.md`](apps/README.md) describes how to write one.
 
