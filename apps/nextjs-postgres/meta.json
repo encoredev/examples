@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema.json",
+  "title": "Next.js with Postgres",
+  "description": "A full-stack guestbook: a Next.js web app renders the pages and calls a TypeScript API service that stores the entries in Postgres.",
+  "langs": ["typescript"],
+  "tags": ["nextjs", "react", "frontend", "postgres", "service-calls"]
+}

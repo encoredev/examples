@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info: { title: hello, version: "1.0" }
+paths:
+  /hello/{name}:
+    get:
+      operationId: greet
+      summary: Greet someone by name
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string }, example: World }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string, example: "Hello, World!" }

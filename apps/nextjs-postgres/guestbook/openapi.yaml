@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info: { title: guestbook, version: "1.0" }
+paths:
+  /guestbook/entries:
+    get:
+      operationId: listEntries
+      summary: List the newest entries
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    items: { $ref: "#/components/schemas/Entry" }
+    post:
+      operationId: addEntry
+      summary: Sign the guestbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, message]
+              properties:
+                name: { type: string, maxLength: 80, example: Ada }
+                message: { type: string, maxLength: 500, example: Hello! }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Entry" }
+        "400": { $ref: "#/components/responses/Error" }
+components:
+  schemas:
+    Entry:
+      type: object
+      required: [id, name, message, created_at]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        message: { type: string }
+        created_at: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

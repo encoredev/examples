@@ -1,0 +1,8 @@
+{
+  "name": "monitor",
+  "lang": "go",
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/monitor/{*rest}" }]
+  }
+}

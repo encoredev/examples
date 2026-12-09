@@ -1,0 +1,10 @@
+{
+  "name": "guestbook",
+  "lang": "typescript",
+  "runtime": "bun",
+  "dev": { "cmd": ["bun", "run", "start"] },
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/guestbook/{*rest}" }]
+  }
+}

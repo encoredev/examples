@@ -1,0 +1,14 @@
+[project]
+name = "notify-service"
+version = "0.1.0"
+description = "Posts to Slack when a monitored site goes down or comes back up"
+requires-python = ">=3.14"
+dependencies = [
+    "encore-dev=={{sdk_version}}",
+    "fastapi>=0.165",
+    "httpx>=0.28",
+]
+
+[dependency-groups]
+# `encore test` runs the tests with pytest. Encore's builds leave this group out.
+dev = ["pytest>=9.2"]

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema.json",
+  "title": "Hello World",
+  "description": "A single Rust service on Axum with one endpoint that greets you by name. The smallest Rust app to start from.",
+  "langs": ["rust"],
+  "tags": ["http", "starter", "axum"]
+}
