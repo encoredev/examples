@@ -4,7 +4,7 @@
 // Load it with `await import("@/guestbook")` where it is needed, not with a
 // static import: loading it starts Encore's runtime, which `next build`
 // (loading every route to read its config) has none of.
-import { client } from "@encore.dev/sdk/services";
+import { client } from "@encore.dev/sdk/clients";
 
 const guestbook = client("guestbook");
 
