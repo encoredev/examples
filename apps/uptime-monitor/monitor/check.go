@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
+	"sdk.encore.dev/v2/clients"
 	"sdk.encore.dev/v2/cron"
 	"sdk.encore.dev/v2/pubsub"
-	"sdk.encore.dev/v2/services"
 	"sdk.encore.dev/v2/storage/postgres"
 )
 
@@ -55,7 +55,7 @@ type Site struct {
 }
 
 // siteService calls the site service, written in TypeScript.
-var siteService = services.NewClient("site")
+var siteService = clients.NewClient("site")
 
 var errNoSuchSite = errors.New("no such site")
 

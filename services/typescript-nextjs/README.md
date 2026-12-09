@@ -51,13 +51,13 @@ Encore resources.
 
 ## Calling other services
 
-Server-side code calls the app's other services with `@encore.dev/sdk/services`, which passes the
+Server-side code calls the app's other services with `@encore.dev/sdk/clients`, which passes the
 request's trace along. Declare the client in a module of its own, like `db.ts`, and import that
 module where it is needed:
 
 ```ts
 // billing.ts
-import { client } from "@encore.dev/sdk/services";
+import { client } from "@encore.dev/sdk/clients";
 
 const billing = client("billing");
 
