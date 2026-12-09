@@ -1,46 +1,26 @@
 // A JSON REST API for todo items, kept in memory.
+//
+//	GET    /{{name}}/todos       list every todo
+//	POST   /{{name}}/todos       create one from {"title": "..."}
+//	GET    /{{name}}/todos/{id}  get one
+//	PATCH  /{{name}}/todos/{id}  update {"title": "...", "done": true}, either field optional
+//	DELETE /{{name}}/todos/{id}  delete one
 package main
 
 import (
-	"context"
+	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
-	"framework.encore.dev/v2/api"
-	"framework.encore.dev/v2/errs"
 	encore "sdk.encore.dev/v2"
 )
 
-// API declares the service's endpoints. Encore reads them from here.
-var API = api.Service[*Service]{
-	Routes: api.Routes[*Service]{
-		"GET /{{name}}/todos":         {Handle: api.NoReq((*Service).List)},
-		"POST /{{name}}/todos":        {Handle: api.Handler((*Service).Create)},
-		"GET /{{name}}/todos/{id}":    {Handle: api.Handler((*Service).Get)},
-		"PATCH /{{name}}/todos/{id}":  {Handle: api.Handler((*Service).Update)},
-		"DELETE /{{name}}/todos/{id}": {Handle: api.NoResp((*Service).Delete)},
-	},
-}
-
-func main() {
-	if err := encore.Run(API.Bind(newService())); err != nil {
-		log.Fatal(err)
-	}
-}
-
-// Service keeps the todos in memory; they are lost when the service restarts.
-type Service struct {
-	mu     sync.Mutex
-	nextID int
-	todos  map[int]Todo
-}
-
-func newService() *Service {
-	return &Service{nextID: 1, todos: map[int]Todo{}}
-}
+const service = "{{name}}"
 
 // Todo is one item on the list.
 type Todo struct {
@@ -49,13 +29,32 @@ type Todo struct {
 	Done  bool   `json:"done"`
 }
 
-// ListResponse holds every todo.
-type ListResponse struct {
-	Todos []Todo `json:"todos"`
+// store keeps the todos in memory; they are lost when the service restarts.
+type store struct {
+	mu     sync.Mutex
+	nextID int
+	todos  map[int]Todo
 }
 
-// List lists every todo, oldest first.
-func (s *Service) List(ctx context.Context) (*ListResponse, error) {
+func main() {
+	s := &store{nextID: 1, todos: map[int]Todo{}}
+
+	mux := http.NewServeMux()
+	prefix := "/" + service + "/todos"
+	mux.HandleFunc("GET "+prefix, s.list)
+	mux.HandleFunc("POST "+prefix, s.create)
+	mux.HandleFunc("GET "+prefix+"/{id}", s.get)
+	mux.HandleFunc("PATCH "+prefix+"/{id}", s.update)
+	mux.HandleFunc("DELETE "+prefix+"/{id}", s.delete)
+
+	// Serve until Encore shuts the service down, tracing each request. On
+	// SIGTERM, the requests in flight finish first.
+	if err := encore.Run(mux); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func (s *store) list(w http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
 	todos := make([]Todo, 0, len(s.todos))
 	for _, t := range s.todos {
@@ -64,100 +63,123 @@ func (s *Service) List(ctx context.Context) (*ListResponse, error) {
 	s.mu.Unlock()
 
 	slices.SortFunc(todos, func(a, b Todo) int { return a.ID - b.ID })
-	return &ListResponse{Todos: todos}, nil
+	writeJSON(w, http.StatusOK, todos)
 }
 
-// CreateParams is a new todo.
-type CreateParams struct {
-	Title string `json:"title"`
-}
-
-// Validate rejects a missing or blank title before Create runs.
-func (p *CreateParams) Validate() error {
-	if strings.TrimSpace(p.Title) == "" {
-		return &errs.Error{Code: errs.InvalidArgument, Message: "title is required"}
+func (s *store) create(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Title string `json:"title"`
 	}
-	return nil
-}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, "the body must be JSON like {\"title\": \"...\"}")
+		return
+	}
+	if strings.TrimSpace(in.Title) == "" {
+		writeError(w, http.StatusBadRequest, "title is required")
+		return
+	}
 
-// CreateResponse is the new todo, answered with 201 Created.
-type CreateResponse struct {
-	Todo
-	Status int `encore:"httpstatus" json:"-"`
-}
-
-// Create adds a todo that is not done yet.
-func (s *Service) Create(ctx context.Context, p *CreateParams) (*CreateResponse, error) {
 	s.mu.Lock()
-	t := Todo{ID: s.nextID, Title: p.Title}
+	t := Todo{ID: s.nextID, Title: in.Title}
 	s.todos[t.ID] = t
 	s.nextID++
 	s.mu.Unlock()
 
-	return &CreateResponse{Todo: t, Status: http.StatusCreated}, nil
+	writeJSON(w, http.StatusCreated, t)
 }
 
-// TodoParams names a todo by its id.
-type TodoParams struct {
-	ID int `path:"id"`
-}
+func (s *store) get(w http.ResponseWriter, r *http.Request) {
+	id, err := todoID(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 
-// Get returns a todo.
-func (s *Service) Get(ctx context.Context, p *TodoParams) (*Todo, error) {
 	s.mu.Lock()
-	t, ok := s.todos[p.ID]
+	t, ok := s.todos[id]
 	s.mu.Unlock()
 
 	if !ok {
-		return nil, &errs.Error{Code: errs.NotFound, Message: "no such todo"}
+		writeError(w, http.StatusNotFound, "no such todo")
+		return
 	}
-	return &t, nil
+	writeJSON(w, http.StatusOK, t)
 }
 
-// UpdateParams changes a todo. A field left out stays as it is.
-type UpdateParams struct {
-	ID    int     `path:"id"`
-	Title *string `json:"title"`
-	Done  *bool   `json:"done"`
-}
-
-// Validate rejects a blank title before Update runs.
-func (p *UpdateParams) Validate() error {
-	if p.Title != nil && strings.TrimSpace(*p.Title) == "" {
-		return &errs.Error{Code: errs.InvalidArgument, Message: "title must not be empty"}
+func (s *store) update(w http.ResponseWriter, r *http.Request) {
+	id, err := todoID(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
 	}
-	return nil
-}
+	var in struct {
+		Title *string `json:"title"`
+		Done  *bool   `json:"done"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, "the body must be JSON like {\"done\": true}")
+		return
+	}
+	if in.Title != nil && strings.TrimSpace(*in.Title) == "" {
+		writeError(w, http.StatusBadRequest, "title must not be empty")
+		return
+	}
 
-// Update changes a todo's title, whether it is done, or both, and returns
-// the todo.
-func (s *Service) Update(ctx context.Context, p *UpdateParams) (*Todo, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	t, ok := s.todos[p.ID]
-	if !ok {
-		return nil, &errs.Error{Code: errs.NotFound, Message: "no such todo"}
+	t, ok := s.todos[id]
+	if ok {
+		if in.Title != nil {
+			t.Title = *in.Title
+		}
+		if in.Done != nil {
+			t.Done = *in.Done
+		}
+		s.todos[id] = t
 	}
-	if p.Title != nil {
-		t.Title = *p.Title
-	}
-	if p.Done != nil {
-		t.Done = *p.Done
-	}
-	s.todos[p.ID] = t
-	return &t, nil
-}
-
-// Delete deletes a todo.
-func (s *Service) Delete(ctx context.Context, p *TodoParams) error {
-	s.mu.Lock()
-	_, ok := s.todos[p.ID]
-	delete(s.todos, p.ID)
 	s.mu.Unlock()
 
 	if !ok {
-		return &errs.Error{Code: errs.NotFound, Message: "no such todo"}
+		writeError(w, http.StatusNotFound, "no such todo")
+		return
 	}
-	return nil
+	writeJSON(w, http.StatusOK, t)
+}
+
+func (s *store) delete(w http.ResponseWriter, r *http.Request) {
+	id, err := todoID(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	s.mu.Lock()
+	_, ok := s.todos[id]
+	delete(s.todos, id)
+	s.mu.Unlock()
+
+	if !ok {
+		writeError(w, http.StatusNotFound, "no such todo")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func todoID(r *http.Request) (int, error) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		return 0, errors.New("the todo id must be a number")
+	}
+	return id, nil
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("writing response: %v", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
 }

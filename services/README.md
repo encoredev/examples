@@ -41,10 +41,6 @@ user's request (`encore service new` asks what the service should do) is matched
   decides what its gateways serve, and every expose rule names a gateway the template can't
   know. When a third party has to reach a route, such as a webhook, say in the README which
   rule to add, e.g. `"expose": [{ "gateway": "api", "path": "/{{name}}/webhooks/{source}" }]`.
-- Write a Go template's API with the Encore API framework: `"type": "encore-api"` and one
-  `api.Service` (`framework.encore.dev/v2/api`), served with `encore.Run(API.Bind(svc))`.
-  Encore reads its endpoints from the code, so it declares no `specs`. Don't set `Expose` in
-  the code either, for the same reason as above.
 - Serve each service with its SDK's entrypoint, which listens where Encore assigns the
   service, records a span per request, starts its Pub/Sub subscriptions and drains on
   shutdown: `encore.Run` in Go, `encore.run(app)` in Python, `encore::run(router)` in Rust,
@@ -63,8 +59,7 @@ user's request (`encore service new` asks what the service should do) is matched
   `Cargo.toml`. The CLI fills in its own version, which every SDK package is released at, spelled
   for the file (`2.0.0a9` in Python manifests, `2.0.0-alpha.9` elsewhere); a CLI built from source
   points the dependency at its checkout instead. Go needs no version: `require sdk.encore.dev/v2
-  v2.0.0` (and `framework.encore.dev/v2 v2.0.0`, the API framework) is replaced with the
-  installed SDK.
+  v2.0.0` is replaced with the installed SDK.
 - Don't tell the user to install packages. `encore service new` runs the install for the
   service's package manager: `bun install` (or npm, pnpm, yarn: `package.json`'s
   `packageManager` field decides, then the program `encore.service.json` runs it with),

@@ -11,8 +11,6 @@ Postgres database, so you can look the URL up again by its id.
 | `GET /{{name}}/url/{id}` | Answers `{"id": "...", "url": "..."}` for the id, or `404` if there is none. |
 | `GET /{{name}}/url` | Lists every shortened URL: `{"urls": [{"id": "...", "url": "..."}, ...]}`. |
 
-Errors are JSON like `{"code": "not_found", "message": "no url with that id", "details": null}`.
-
 ## Database
 
 The database is named `{{ident}}` and declared in `main.go`. Encore provisions it and applies

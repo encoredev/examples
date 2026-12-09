@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"framework.encore.dev/v2/errs"
 	"sdk.encore.dev/v2/secrets"
 )
 
@@ -34,23 +33,23 @@ const maxBodySize = 1 << 20
 // an older one may be a replay.
 const stripeTolerance = 5 * time.Minute
 
-// Receive accepts a webhook from source, checks its signature if the
+// receive accepts a webhook from source, checks its signature if the
 // source's secret is set, and publishes it to be processed.
-func (s *Service) Receive(w http.ResponseWriter, r *http.Request) {
+func receive(w http.ResponseWriter, r *http.Request) {
 	source := r.PathValue("source")
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodySize))
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			errs.HTTPError(w, &errs.Error{Code: errs.InvalidArgument, Message: "the body is larger than 1 MiB"})
+			writeError(w, http.StatusRequestEntityTooLarge, "the body is too large")
 			return
 		}
-		errs.HTTPError(w, &errs.Error{Code: errs.InvalidArgument, Message: "cannot read the body"})
+		writeError(w, http.StatusBadRequest, "cannot read the body")
 		return
 	}
 
 	if !verify(source, r.Header, body) {
-		errs.HTTPError(w, &errs.Error{Code: errs.Unauthenticated, Message: "invalid signature"})
+		writeError(w, http.StatusUnauthorized, "invalid signature")
 		return
 	}
 
@@ -69,11 +68,10 @@ func (s *Service) Receive(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := webhooks.Publish(r.Context(), event); err != nil {
 		slog.ErrorContext(r.Context(), "publishing webhook", "source", source, "err", err)
-		errs.HTTPError(w, &errs.Error{Code: errs.Internal, Message: "cannot queue the webhook"})
+		writeError(w, http.StatusInternalServerError, "cannot queue the webhook")
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	io.WriteString(w, `{"status":"accepted"}`+"\n")
+	writeJSON(w, http.StatusOK, map[string]string{"status": "accepted"})
 }
 
 // verify reports whether a webhook's signature is valid, or needs no check:

@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net/http"
+	"strconv"
 	"time"
 
-	"framework.encore.dev/v2/errs"
 	"sdk.encore.dev/v2/pubsub"
 	"sdk.encore.dev/v2/storage/postgres"
 )
@@ -33,14 +34,13 @@ var webhooks = pubsub.NewTopic[*WebhookEvent]("{{kebab}}-webhook-received", pubs
 // Store every event.
 var _ = pubsub.NewSubscription(webhooks, "{{kebab}}-process-events", pubsub.SubscriptionConfig[*WebhookEvent]{
 	Handler: func(ctx context.Context, msg pubsub.Message[*WebhookEvent]) error {
-		return svc.storeEvent(ctx, msg.Data)
-	},
-})
-
-// Keep the important events as notifications.
-var _ = pubsub.NewSubscription(webhooks, "{{kebab}}-notify-important", pubsub.SubscriptionConfig[*WebhookEvent]{
-	Handler: func(ctx context.Context, msg pubsub.Message[*WebhookEvent]) error {
-		return svc.notifyImportant(ctx, msg.Data)
+		e := msg.Data
+		slog.InfoContext(ctx, "processing webhook", "source", e.Source, "type", e.EventType)
+		_, err := db.Exec(ctx, `
+			INSERT INTO webhook_events (source, event_type, payload, received_at)
+			VALUES ($1, $2, $3, $4)
+		`, e.Source, e.EventType, []byte(e.Payload), e.ReceivedAt)
+		return err
 	},
 })
 
@@ -55,29 +55,21 @@ var importantEvents = map[string]bool{
 	"release":                       true,
 }
 
-// storeEvent stores a webhook event.
-func (s *Service) storeEvent(ctx context.Context, e *WebhookEvent) error {
-	slog.InfoContext(ctx, "processing webhook", "source", e.Source, "type", e.EventType)
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO webhook_events (source, event_type, payload, received_at)
-		VALUES ($1, $2, $3, $4)
-	`, e.Source, e.EventType, []byte(e.Payload), e.ReceivedAt)
-	return err
-}
-
-// notifyImportant stores a webhook event as a notification, if its type is
-// one of importantEvents.
-func (s *Service) notifyImportant(ctx context.Context, e *WebhookEvent) error {
-	if !importantEvents[e.EventType] {
-		return nil
-	}
-	slog.InfoContext(ctx, "important webhook event", "source", e.Source, "type", e.EventType)
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO notifications (source, event_type, payload)
-		VALUES ($1, $2, $3)
-	`, e.Source, e.EventType, []byte(e.Payload))
-	return err
-}
+// Keep the important events as notifications.
+var _ = pubsub.NewSubscription(webhooks, "{{kebab}}-notify-important", pubsub.SubscriptionConfig[*WebhookEvent]{
+	Handler: func(ctx context.Context, msg pubsub.Message[*WebhookEvent]) error {
+		e := msg.Data
+		if !importantEvents[e.EventType] {
+			return nil
+		}
+		slog.InfoContext(ctx, "important webhook event", "source", e.Source, "type", e.EventType)
+		_, err := db.Exec(ctx, `
+			INSERT INTO notifications (source, event_type, payload)
+			VALUES ($1, $2, $3)
+		`, e.Source, e.EventType, []byte(e.Payload))
+		return err
+	},
+})
 
 // StoredEvent is a webhook event as it is stored.
 type StoredEvent struct {
@@ -90,26 +82,16 @@ type StoredEvent struct {
 	ProcessedAt time.Time       `json:"processed_at"`
 }
 
-// EventsResponse lists stored events, the most recent first.
-type EventsResponse struct {
-	Events []StoredEvent `json:"events"`
-}
-
-// EventParams names a stored event by its id.
-type EventParams struct {
-	ID int64 `path:"id"`
-}
-
-// ListEvents returns the 50 most recent events.
-func (s *Service) ListEvents(ctx context.Context) (*EventsResponse, error) {
-	rows, err := s.db.Query(ctx, `
+func listEvents(w http.ResponseWriter, r *http.Request) {
+	rows, err := db.Query(r.Context(), `
 		SELECT id, source, event_type, payload, status, received_at, processed_at
 		FROM webhook_events
 		ORDER BY received_at DESC
 		LIMIT 50
 	`)
 	if err != nil {
-		return nil, err
+		internalError(w, r, err)
+		return
 	}
 	defer rows.Close()
 
@@ -117,30 +99,38 @@ func (s *Service) ListEvents(ctx context.Context) (*EventsResponse, error) {
 	for rows.Next() {
 		var e StoredEvent
 		if err := rows.Scan(&e.ID, &e.Source, &e.EventType, &e.Payload, &e.Status, &e.ReceivedAt, &e.ProcessedAt); err != nil {
-			return nil, err
+			internalError(w, r, err)
+			return
 		}
 		events = append(events, e)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		internalError(w, r, err)
+		return
 	}
-	return &EventsResponse{Events: events}, nil
+	writeJSON(w, http.StatusOK, map[string]any{"events": events})
 }
 
-// GetEvent returns a stored event.
-func (s *Service) GetEvent(ctx context.Context, p *EventParams) (*StoredEvent, error) {
+func getEvent(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "the event id must be a number")
+		return
+	}
 	var e StoredEvent
-	err := s.db.QueryRow(ctx, `
+	err = db.QueryRow(r.Context(), `
 		SELECT id, source, event_type, payload, status, received_at, processed_at
 		FROM webhook_events
 		WHERE id = $1
-	`, p.ID).Scan(&e.ID, &e.Source, &e.EventType, &e.Payload, &e.Status, &e.ReceivedAt, &e.ProcessedAt)
-	if errors.Is(err, postgres.ErrNoRows) {
-		return nil, &errs.Error{Code: errs.NotFound, Message: "event not found"}
-	} else if err != nil {
-		return nil, err
+	`, id).Scan(&e.ID, &e.Source, &e.EventType, &e.Payload, &e.Status, &e.ReceivedAt, &e.ProcessedAt)
+	switch {
+	case errors.Is(err, postgres.ErrNoRows):
+		writeError(w, http.StatusNotFound, "event not found")
+	case err != nil:
+		internalError(w, r, err)
+	default:
+		writeJSON(w, http.StatusOK, e)
 	}
-	return &e, nil
 }
 
 // Notification is an important event.
@@ -152,21 +142,16 @@ type Notification struct {
 	CreatedAt time.Time       `json:"created_at"`
 }
 
-// NotificationsResponse lists notifications, the most recent first.
-type NotificationsResponse struct {
-	Notifications []Notification `json:"notifications"`
-}
-
-// ListNotifications returns the 50 most recent notifications.
-func (s *Service) ListNotifications(ctx context.Context) (*NotificationsResponse, error) {
-	rows, err := s.db.Query(ctx, `
+func listNotifications(w http.ResponseWriter, r *http.Request) {
+	rows, err := db.Query(r.Context(), `
 		SELECT id, source, event_type, payload, created_at
 		FROM notifications
 		ORDER BY created_at DESC
 		LIMIT 50
 	`)
 	if err != nil {
-		return nil, err
+		internalError(w, r, err)
+		return
 	}
 	defer rows.Close()
 
@@ -174,14 +159,16 @@ func (s *Service) ListNotifications(ctx context.Context) (*NotificationsResponse
 	for rows.Next() {
 		var n Notification
 		if err := rows.Scan(&n.ID, &n.Source, &n.EventType, &n.Payload, &n.CreatedAt); err != nil {
-			return nil, err
+			internalError(w, r, err)
+			return
 		}
 		notifications = append(notifications, n)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		internalError(w, r, err)
+		return
 	}
-	return &NotificationsResponse{Notifications: notifications}, nil
+	writeJSON(w, http.StatusOK, map[string]any{"notifications": notifications})
 }
 
 // StatEntry is how many notifications there are of an event type.
@@ -190,36 +177,36 @@ type StatEntry struct {
 	Count     int64  `json:"count"`
 }
 
-// StatsResponse counts the notifications of each event type, the most
-// common first.
-type StatsResponse struct {
-	Stats []StatEntry `json:"stats"`
-}
-
-// NotificationStats returns how many notifications there are of each event
-// type.
-func (s *Service) NotificationStats(ctx context.Context) (*StatsResponse, error) {
-	rows, err := s.db.Query(ctx, `
+func notificationStats(w http.ResponseWriter, r *http.Request) {
+	rows, err := db.Query(r.Context(), `
 		SELECT event_type, COUNT(*) AS count
 		FROM notifications
 		GROUP BY event_type
 		ORDER BY count DESC
 	`)
 	if err != nil {
-		return nil, err
+		internalError(w, r, err)
+		return
 	}
 	defer rows.Close()
 
 	stats := []StatEntry{}
 	for rows.Next() {
-		var st StatEntry
-		if err := rows.Scan(&st.EventType, &st.Count); err != nil {
-			return nil, err
+		var s StatEntry
+		if err := rows.Scan(&s.EventType, &s.Count); err != nil {
+			internalError(w, r, err)
+			return
 		}
-		stats = append(stats, st)
+		stats = append(stats, s)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		internalError(w, r, err)
+		return
 	}
-	return &StatsResponse{Stats: stats}, nil
+	writeJSON(w, http.StatusOK, map[string]any{"stats": stats})
+}
+
+func internalError(w http.ResponseWriter, r *http.Request, err error) {
+	slog.ErrorContext(r.Context(), "query failed", "err", err)
+	writeError(w, http.StatusInternalServerError, "internal error")
 }
