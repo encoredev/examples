@@ -16,6 +16,5 @@ curl http://api.localhost:4000/hello/World
 # {"message":"Hello, World!"}
 ```
 
-Add routes to `API` in `hello/main.go`. Encore reads the API from the code, so the
-dashboard lists each route with its request and response types, and the doc comment on
-its handler.
+Add routes in `hello/main.go` and describe them in `hello/openapi.yaml`, so the
+dashboard lists them.
