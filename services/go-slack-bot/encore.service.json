@@ -2,5 +2,9 @@
   "$schema": "https://encore.dev/schemas/service.schema.json",
   "name": "{{name}}",
   "lang": "go",
-  "type": "encore-api"
+  "api": {
+    "specs": [
+      { "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }
+    ]
+  }
 }

@@ -1,13 +1,8 @@
 # {{name}}
 
-A minimal Encore service with one endpoint, written with Encore's Go API framework. It
-greets you by name: a starting point for your own endpoints in `main.go`.
-
-## Routes
-
-| Route | What it does |
-| --- | --- |
-| `GET /{{name}}/hello/{name}` | Answers `{"message": "Hello, <name>!"}`. |
+A minimal HTTP service, built on the Go standard library and traced by Encore. It answers
+every request under `/{{name}}` with a greeting: a starting point for your own routes in
+`main.go`.
 
 ## Try it locally
 
@@ -15,9 +10,6 @@ With `encore run` running, call the service through the service proxy at
 `{{name}}.localhost:4000/{{name}}`:
 
 ```bash
-curl -s {{name}}.localhost:4000/{{name}}/hello/World
-# {"message":"Hello, World!"}
+curl -s {{name}}.localhost:4000/{{name}}
+# Hello from {{name}}!
 ```
-
-Add routes to `API` in `main.go`. Encore reads the API from the code, so the dashboard
-lists each route with its request and response types, and the doc comment on its handler.

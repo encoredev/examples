@@ -1,7 +1,7 @@
 {
   "$schema": "../schema.json",
   "title": "Hello World",
-  "description": "A minimal Go service with one typed endpoint that greets you by name, built on Encore's Go API framework. The smallest Go service to start from.",
+  "description": "A minimal HTTP service that answers every request with a greeting. A starting point built on the Go standard library and Encore's Go SDK.",
   "lang": "go",
   "category": "demo",
   "tags": [

@@ -1,41 +1,34 @@
 // The hello service greets you by name.
+//
+//	GET /hello/{name}  answers {"message": "Hello, <name>!"}
 package main
 
 import (
-	"context"
+	"encoding/json"
 	"log"
+	"log/slog"
+	"net/http"
 
-	"framework.encore.dev/v2/api"
 	encore "sdk.encore.dev/v2"
 )
 
-// API declares the hello service's endpoints, exposed on the api gateway.
-var API = api.Stateless{
-	Expose: []string{"api"},
-	Routes: api.StatelessRoutes{
-		"GET /hello/{name}": {Handle: api.Func(Greet)},
-	},
-}
-
 func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /hello/{name}", greet)
+
 	// Serve until Encore shuts the service down, tracing each request. On
 	// SIGTERM, the requests in flight finish first.
-	if err := encore.Run(API.Bind()); err != nil {
+	if err := encore.Run(mux); err != nil {
 		log.Fatal(err)
 	}
 }
 
-// GreetParams names who to greet.
-type GreetParams struct {
-	Name string `path:"name"`
-}
-
-// GreetResponse is the greeting.
-type GreetResponse struct {
-	Message string `json:"message"`
-}
-
-// Greet greets someone by name.
-func Greet(ctx context.Context, p *GreetParams) (*GreetResponse, error) {
-	return &GreetResponse{Message: "Hello, " + p.Name + "!"}, nil
+func greet(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	err := json.NewEncoder(w).Encode(map[string]string{
+		"message": "Hello, " + r.PathValue("name") + "!",
+	})
+	if err != nil {
+		slog.ErrorContext(r.Context(), "writing response", "err", err)
+	}
 }

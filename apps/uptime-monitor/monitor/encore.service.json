@@ -2,5 +2,8 @@
   "$schema": "https://encore.dev/schemas/service.schema.json",
   "name": "monitor",
   "lang": "go",
-  "type": "encore-api"
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/monitor/{*rest}" }]
+  }
 }

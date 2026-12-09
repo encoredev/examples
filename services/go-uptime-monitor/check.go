@@ -15,9 +15,9 @@ import (
 )
 
 // checkAllJob checks every site once an hour: when it is due, Encore sends a
-// POST for its Path, the CheckAll endpoint in main.go's API. Locally it
-// doesn't run on its schedule: run `encore cron trigger {{kebab}}-check-all`,
-// or POST the path yourself.
+// POST for its Path, which main.go routes to checkAll. Locally it doesn't run
+// on its schedule: run `encore cron trigger {{kebab}}-check-all`, or POST the
+// path yourself.
 var checkAllJob = cron.NewJob("{{kebab}}-check-all", cron.JobConfig{
 	Title: "Check all sites",
 	Path:  "/{{name}}/check-all",
@@ -35,114 +35,12 @@ type TransitionEvent struct {
 // status changed. The Slack notification subscribes to it.
 var transitions = pubsub.NewTopic[*TransitionEvent]("{{kebab}}-transition", pubsub.TopicConfig{})
 
-// UpResponse says whether a site is up.
-type UpResponse struct {
-	Up bool `json:"up"`
-}
-
-// CheckAllResponse says how many sites were checked.
-type CheckAllResponse struct {
-	Checked int `json:"checked"`
-}
-
-// SiteStatus is the result of a site's most recent check.
-type SiteStatus struct {
-	ID        int64     `json:"id"`
-	Up        bool      `json:"up"`
-	CheckedAt time.Time `json:"checked_at"`
-}
-
-// StatusResponse lists each site's most recent check.
-type StatusResponse struct {
-	Sites []SiteStatus `json:"sites"`
-}
-
-// PingParams is the URL to check: the rest of the path.
-type PingParams struct {
-	URL string `path:"url"`
-}
-
-// CheckSite checks a monitored site now, and records the check.
-func (s *Service) CheckSite(ctx context.Context, p *SiteParams) (*UpResponse, error) {
-	site, err := s.site(ctx, p.ID)
-	if err != nil {
-		return nil, err
-	}
-	up, err := s.check(ctx, site)
-	if err != nil {
-		return nil, err
-	}
-	return &UpResponse{Up: up}, nil
-}
-
-// CheckAll checks every site, up to 8 at a time. The cron job calls it
-// hourly.
-func (s *Service) CheckAll(ctx context.Context) (*CheckAllResponse, error) {
-	sites, err := s.allSites(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	var (
-		wg    sync.WaitGroup
-		mu    sync.Mutex
-		errs  []error
-		limit = make(chan struct{}, 8)
-	)
-	for _, site := range sites {
-		wg.Go(func() {
-			limit <- struct{}{}
-			defer func() { <-limit }()
-			if _, err := s.check(ctx, site); err != nil {
-				mu.Lock()
-				errs = append(errs, err)
-				mu.Unlock()
-			}
-		})
-	}
-	wg.Wait()
-	if err := errors.Join(errs...); err != nil {
-		return nil, err
-	}
-	slog.InfoContext(ctx, "checked all sites", "count", len(sites))
-	return &CheckAllResponse{Checked: len(sites)}, nil
-}
-
-// Status returns each site's most recent check.
-func (s *Service) Status(ctx context.Context) (*StatusResponse, error) {
-	rows, err := s.db.Query(ctx, `
-		SELECT DISTINCT ON (site_id) site_id, up, checked_at
-		FROM checks
-		ORDER BY site_id, checked_at DESC
-	`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	sites := []SiteStatus{}
-	for rows.Next() {
-		var st SiteStatus
-		if err := rows.Scan(&st.ID, &st.Up, &st.CheckedAt); err != nil {
-			return nil, err
-		}
-		sites = append(sites, st)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return &StatusResponse{Sites: sites}, nil
-}
-
-// Ping checks once whether any URL is up, without recording it. Without a
-// scheme, it is checked over https.
-func (s *Service) Ping(ctx context.Context, p *PingParams) (*UpResponse, error) {
-	return &UpResponse{Up: s.ping(ctx, p.URL)}, nil
-}
+// pingClient gives up on a site that takes longer than this to answer.
+var pingClient = &http.Client{Timeout: 10 * time.Second}
 
 // ping reports whether url answers a GET without an error status. A url
 // without a scheme is requested over https.
-func (s *Service) ping(ctx context.Context, url string) bool {
+func ping(ctx context.Context, url string) bool {
 	if !strings.HasPrefix(url, "http:") && !strings.HasPrefix(url, "https:") {
 		url = "https://" + url
 	}
@@ -150,7 +48,7 @@ func (s *Service) ping(ctx context.Context, url string) bool {
 	if err != nil {
 		return false
 	}
-	resp, err := s.httpClient.Do(req)
+	resp, err := pingClient.Do(req)
 	if err != nil {
 		return false
 	}
@@ -160,12 +58,12 @@ func (s *Service) ping(ctx context.Context, url string) bool {
 
 // check pings site, publishes a TransitionEvent if its status changed since
 // the last check, and records the check.
-func (s *Service) check(ctx context.Context, site Site) (up bool, err error) {
-	up = s.ping(ctx, site.URL)
+func check(ctx context.Context, site Site) (up bool, err error) {
+	up = ping(ctx, site.URL)
 
 	// A site never checked before counts as having been up.
 	wasUp := true
-	err = s.db.QueryRow(ctx, `
+	err = db.QueryRow(ctx, `
 		SELECT up FROM checks
 		WHERE site_id = $1
 		ORDER BY checked_at DESC
@@ -180,9 +78,96 @@ func (s *Service) check(ctx context.Context, site Site) (up bool, err error) {
 		}
 	}
 
-	_, err = s.db.Exec(ctx, `
+	_, err = db.Exec(ctx, `
 		INSERT INTO checks (site_id, up, checked_at)
 		VALUES ($1, $2, NOW())
 	`, site.ID, up)
 	return up, err
+}
+
+func checkSite(w http.ResponseWriter, r *http.Request) {
+	site, ok := siteFromPath(w, r)
+	if !ok {
+		return
+	}
+	up, err := check(r.Context(), site)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"up": up})
+}
+
+// checkAll checks every site, up to 8 at a time.
+func checkAll(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	sites, err := allSites(ctx)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+
+	var (
+		wg    sync.WaitGroup
+		mu    sync.Mutex
+		errs  []error
+		limit = make(chan struct{}, 8)
+	)
+	for _, site := range sites {
+		wg.Go(func() {
+			limit <- struct{}{}
+			defer func() { <-limit }()
+			if _, err := check(ctx, site); err != nil {
+				mu.Lock()
+				errs = append(errs, err)
+				mu.Unlock()
+			}
+		})
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		internalError(w, r, err)
+		return
+	}
+	slog.InfoContext(ctx, "checked all sites", "count", len(sites))
+	writeJSON(w, http.StatusOK, map[string]int{"checked": len(sites)})
+}
+
+// SiteStatus is the result of a site's most recent check.
+type SiteStatus struct {
+	ID        int64     `json:"id"`
+	Up        bool      `json:"up"`
+	CheckedAt time.Time `json:"checked_at"`
+}
+
+func status(w http.ResponseWriter, r *http.Request) {
+	rows, err := db.Query(r.Context(), `
+		SELECT DISTINCT ON (site_id) site_id, up, checked_at
+		FROM checks
+		ORDER BY site_id, checked_at DESC
+	`)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	defer rows.Close()
+
+	sites := []SiteStatus{}
+	for rows.Next() {
+		var s SiteStatus
+		if err := rows.Scan(&s.ID, &s.Up, &s.CheckedAt); err != nil {
+			internalError(w, r, err)
+			return
+		}
+		sites = append(sites, s)
+	}
+	if err := rows.Err(); err != nil {
+		internalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"sites": sites})
+}
+
+func pingURL(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]bool{"up": ping(r.Context(), r.PathValue("url"))})
 }

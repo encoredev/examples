@@ -1,22 +1,27 @@
 // A URL shortener: it gives each URL a random short id and stores both in a
 // Postgres database.
+//
+//	POST /{{name}}/url       shorten {"url": "https://..."}, returning {"id": "...", "url": "..."}
+//	GET  /{{name}}/url/{id}  get the URL a short id stands for
+//	GET  /{{name}}/url       list every shortened URL
 package main
 
 import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 
-	"framework.encore.dev/v2/api"
-	"framework.encore.dev/v2/errs"
 	encore "sdk.encore.dev/v2"
 	"sdk.encore.dev/v2/storage/postgres"
 )
+
+const service = "{{name}}"
 
 // db stores the shortened URLs. Encore provisions it and applies the
 // migrations in ./migrations before the service starts.
@@ -24,71 +29,53 @@ var db = postgres.NewDatabase("{{ident}}", postgres.DatabaseConfig{
 	Migrations: "migrations",
 })
 
-// API declares the service's endpoints. Encore reads them from here.
-var API = api.Service[*Service]{
-	Routes: api.Routes[*Service]{
-		"POST /{{name}}/url":     {Handle: api.Handler((*Service).Shorten)},
-		"GET /{{name}}/url/{id}": {Handle: api.Handler((*Service).Get)},
-		"GET /{{name}}/url":      {Handle: api.NoReq((*Service).List)},
-	},
-}
-
-func main() {
-	// Serve until Encore shuts the service down, tracing each request. On
-	// shutdown, the requests in flight finish before Encore closes the database.
-	if err := encore.Run(API.Bind(newService())); err != nil {
-		log.Fatal(err)
-	}
-}
-
-// Service shortens URLs and looks them up again.
-type Service struct {
-	db postgres.DatabaseRef
-}
-
-func newService() *Service {
-	return &Service{db: db.Write()}
-}
-
 // URL is a shortened URL.
 type URL struct {
 	ID  string `json:"id"`  // the short id
 	URL string `json:"url"` // the complete URL, in long form
 }
 
-// ShortenParams is the URL to shorten.
-type ShortenParams struct {
-	URL string `json:"url"`
-}
+func main() {
+	mux := http.NewServeMux()
+	prefix := "/" + service + "/url"
+	mux.HandleFunc("POST "+prefix, shorten)
+	mux.HandleFunc("GET "+prefix+"/{id}", get)
+	mux.HandleFunc("GET "+prefix, list)
 
-// Validate accepts only an absolute http or https URL.
-func (p *ShortenParams) Validate() error {
-	u, err := url.ParseRequestURI(p.URL)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return &errs.Error{Code: errs.InvalidArgument, Message: "url must be an absolute http or https URL"}
+	// Serve until Encore shuts the service down, tracing each request. On
+	// shutdown, the requests in flight finish before Encore closes the database.
+	if err := encore.Run(mux); err != nil {
+		log.Fatal(err)
 	}
-	return nil
 }
 
-// ShortenResponse is the shortened URL, answered with 201 Created.
-type ShortenResponse struct {
-	URL
-	Status int `encore:"httpstatus" json:"-"`
-}
+// shorten stores a URL under a new random short id.
+func shorten(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		URL string `json:"url"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, `the body must be JSON like {"url": "https://..."}`)
+		return
+	}
+	if u, err := url.ParseRequestURI(in.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		writeError(w, http.StatusBadRequest, "url must be an absolute http or https URL")
+		return
+	}
 
-// Shorten stores a URL under a new random short id.
-func (s *Service) Shorten(ctx context.Context, p *ShortenParams) (*ShortenResponse, error) {
 	id, err := generateID()
 	if err != nil {
-		return nil, fmt.Errorf("generating an id: %w", err)
+		internalError(r.Context(), w, "generating an id", err)
+		return
 	}
-	if _, err := s.db.Exec(ctx, `
+	if _, err := db.Exec(r.Context(), `
 		INSERT INTO url (id, original_url)
 		VALUES ($1, $2)
-	`, id, p.URL); err != nil {
-		return nil, fmt.Errorf("storing the url: %w", err)
+	`, id, in.URL); err != nil {
+		internalError(r.Context(), w, "storing the url", err)
+		return
 	}
-	return &ShortenResponse{URL: URL{ID: id, URL: p.URL}, Status: http.StatusCreated}, nil
+	writeJSON(w, http.StatusCreated, URL{ID: id, URL: in.URL})
 }
 
 // generateID generates a random short id: 6 random bytes, base64url-encoded
@@ -101,39 +88,32 @@ func generateID() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(data[:]), nil
 }
 
-// GetParams names a shortened URL by its short id.
-type GetParams struct {
-	ID string `path:"id"`
-}
-
-// Get returns the URL a short id stands for.
-func (s *Service) Get(ctx context.Context, p *GetParams) (*URL, error) {
-	u := &URL{ID: p.ID}
-	err := s.db.QueryRow(ctx, `
+// get returns the URL a short id stands for.
+func get(w http.ResponseWriter, r *http.Request) {
+	u := URL{ID: r.PathValue("id")}
+	err := db.QueryRow(r.Context(), `
 		SELECT original_url FROM url
 		WHERE id = $1
 	`, u.ID).Scan(&u.URL)
-	if errors.Is(err, postgres.ErrNoRows) {
-		return nil, &errs.Error{Code: errs.NotFound, Message: "no url with that id"}
-	} else if err != nil {
-		return nil, fmt.Errorf("reading the url: %w", err)
+	switch {
+	case errors.Is(err, postgres.ErrNoRows):
+		writeError(w, http.StatusNotFound, "no url with that id")
+	case err != nil:
+		internalError(r.Context(), w, "reading the url", err)
+	default:
+		writeJSON(w, http.StatusOK, u)
 	}
-	return u, nil
 }
 
-// ListResponse holds every shortened URL.
-type ListResponse struct {
-	URLs []URL `json:"urls"`
-}
-
-// List returns every shortened URL, ordered by id.
-func (s *Service) List(ctx context.Context) (*ListResponse, error) {
-	rows, err := s.db.Query(ctx, `
+// list returns every shortened URL.
+func list(w http.ResponseWriter, r *http.Request) {
+	rows, err := db.Query(r.Context(), `
 		SELECT id, original_url FROM url
 		ORDER BY id
 	`)
 	if err != nil {
-		return nil, fmt.Errorf("listing the urls: %w", err)
+		internalError(r.Context(), w, "listing the urls", err)
+		return
 	}
 	defer rows.Close()
 
@@ -141,12 +121,35 @@ func (s *Service) List(ctx context.Context) (*ListResponse, error) {
 	for rows.Next() {
 		var u URL
 		if err := rows.Scan(&u.ID, &u.URL); err != nil {
-			return nil, fmt.Errorf("listing the urls: %w", err)
+			internalError(r.Context(), w, "listing the urls", err)
+			return
 		}
 		urls = append(urls, u)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("listing the urls: %w", err)
+		internalError(r.Context(), w, "listing the urls", err)
+		return
 	}
-	return &ListResponse{URLs: urls}, nil
+	writeJSON(w, http.StatusOK, map[string][]URL{"urls": urls})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	enc := json.NewEncoder(w)
+	// Keep the URLs readable: no & for &.
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		slog.Error("writing response", "err", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+// internalError logs err and answers 500 without exposing its details.
+func internalError(ctx context.Context, w http.ResponseWriter, what string, err error) {
+	slog.ErrorContext(ctx, what, "err", err)
+	writeError(w, http.StatusInternalServerError, "internal error")
 }

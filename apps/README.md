@@ -48,10 +48,6 @@ services, the main one first.
 
   The spec is what the dashboards list and call, so give request fields an `example`.
 
-  A Go service uses the Encore API framework instead: `"type": "encore-api"` and one
-  `api.Service` (`framework.encore.dev/v2/api`). Encore reads its endpoints from the code, so
-  it needs no spec, and `Expose: []string{"api"}` on the `api.Service` exposes them.
-
 - Serve each service with its SDK's entrypoint, which listens where Encore assigns the
   service, records a span per request, starts its Pub/Sub subscriptions and drains on
   shutdown: `encore.Run` in Go, `encore.run(app)` in Python, `encore::run(router)` in Rust,
@@ -64,8 +60,8 @@ services, the main one first.
 - The placeholders are filled in as in service templates, but `{{name}}`, `{{ident}}` and
   `{{kebab}}` are the app's name. `{{sdk_version}}` is the CLI's SDK version: use it for the
   Encore SDK in `package.json`, `pyproject.toml` and `Cargo.toml`. A `go.mod` requires
-  `sdk.encore.dev/v2 v2.0.0`, and `framework.encore.dev/v2 v2.0.0` for the API framework, as
-  the service templates do: `app new` moves both to the CLI's SDK and tidies it.
+  `sdk.encore.dev/v2 v2.0.0`, as the service templates do: `app new` moves it to the CLI's
+  SDK and tidies it.
 - Don't commit lock files, `go.sum` or `node_modules`: `app new` installs each service's
   dependencies.
 - Add a `README.md` with the first requests to make through the gateway.

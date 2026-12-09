@@ -26,17 +26,17 @@ encore secret set --service {{name}} WebhookSecretGitHub   # the secret entered 
 - **GitHub**: the `X-Hub-Signature-256` header (`sha256=<signature>`) is the HMAC-SHA256 of
   the body.
 
-A webhook with a missing or wrong signature is rejected with `401` and
-`{"code": "unauthenticated", "message": "invalid signature", "details": null}`. Locally, until a source's
+A webhook with a missing or wrong signature is rejected with `401`. Locally, until a source's
 secret is set, its webhooks are accepted without a check; once deployed, they fail until it is.
 Webhooks from any other source are always accepted without a check.
 
 The service is not exposed through your app's gateway. For Stripe and GitHub to reach `POST /{{name}}/webhooks/...`
-once deployed, expose that route: add an `api` section with an `expose` rule to
-`encore.service.json`, naming the gateway that serves it (`api` here):
+once deployed, expose that route: add an `expose` rule to `api` in `encore.service.json`, naming the
+gateway that serves it (`api` here):
 
 ```json
 "api": {
+  "specs": [{ "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }],
   "expose": [{ "gateway": "api", "path": "/{{name}}/webhooks/{source}" }]
 }
 ```
@@ -88,9 +88,7 @@ notification.
 
 ## Files
 
-- `main.go`: the service's endpoints, declared with Encore's Go API framework in the `API`
-  variable, and serving them.
-- `receive.go`: the receiving endpoint, which reads the raw body to check its signature, and
-  the signature checks.
-- `events.go`: the database, the topic, its two subscriptions, and the read endpoints.
+- `main.go`: the HTTP server and its routes.
+- `receive.go`: the receiving route and the signature checks.
+- `events.go`: the database, the topic, its two subscriptions, and the read routes.
 - `migrations/`: the database schema, applied by Encore before the service starts.

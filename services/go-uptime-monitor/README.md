@@ -16,10 +16,6 @@ status below 400. A URL without a scheme is checked over `https://`. At most
 
 ## Routes
 
-The endpoints are declared with Encore's Go API framework, in the `API` variable in
-`main.go`, and Encore reads the service's API from there. A failed request answers with an error code and message, such as
-`{"code": "not_found", "message": "no such site", "details": null}`.
-
 ```sh
 # Monitor a site. It is checked right away.
 curl -X POST {{name}}.localhost:4000/{{name}}/sites -d '{"url": "encore.dev"}'
@@ -53,8 +49,8 @@ encore secret set --service {{name}} SlackWebhookURL
 ## Cron
 
 The `{{kebab}}-check-all` job, in `check.go`, runs once an hour when deployed. Its `Path`
-is the `POST /{{name}}/check-all` endpoint, `CheckAll`, which the `API` in `main.go`
-declares. Cron jobs don't run on their schedule locally; run it yourself:
+is the route `main.go` serves it on. Cron jobs don't run on their schedule locally; run
+it yourself:
 
 ```sh
 encore cron trigger {{kebab}}-check-all
