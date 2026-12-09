@@ -30,12 +30,11 @@ value it started with, so a changed value takes effect when `encore run` restart
 ## Expose the slash command
 
 The service is not exposed through your app's gateway. For Slack to reach `POST /{{name}}/cowsay`
-once deployed, expose that route: add an `expose` rule to `api` in `encore.service.json`, naming the
-gateway that serves it (`api` here):
+once deployed, expose that route: add an `api` section with an `expose` rule to
+`encore.service.json`, naming the gateway that serves it (`api` here):
 
 ```json
 "api": {
-  "specs": [{ "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }],
   "expose": [{ "gateway": "api", "path": "/{{name}}/cowsay" }]
 }
 ```
@@ -92,7 +91,7 @@ body='command=%2Fcowsay&text=Hello%21'
 ts=$(date +%s)
 sig="v0=$(printf 'v0:%s:%s' "$ts" "$body" | openssl dgst -sha256 -hmac "$secret" -hex | sed 's/^.* //')"
 
-curl -s localhost:4000/{{name}}/cowsay \
+curl -s {{name}}.localhost:4000/{{name}}/cowsay \
   -H "X-Slack-Request-Timestamp: $ts" -H "X-Slack-Signature: $sig" \
   --data "$body"
 ```

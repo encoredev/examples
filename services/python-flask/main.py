@@ -12,7 +12,6 @@ from datetime import datetime
 
 import encore
 from a2wsgi import WSGIMiddleware
-from encore.logs import StructuredLogHandler
 from encore.storage import postgres
 from flask import Blueprint, Flask, abort, jsonify, request
 from flask.json.provider import DefaultJSONProvider
@@ -24,8 +23,8 @@ SERVICE = "{{name}}"
 # migrations in ./migrations before the service starts.
 db = postgres.Database("{{ident}}", migrations="./migrations")
 
-# Print `logging` records in Encore's log format, with the current trace ids.
-logging.basicConfig(level=logging.INFO, handlers=[StructuredLogHandler()])
+# `encore.run` prints `logging` records at INFO and above in Encore's log
+# format, with the current trace ids.
 logger = logging.getLogger(__name__)
 
 # Rows are dicts of these columns, ready to answer as JSON; created_at is a

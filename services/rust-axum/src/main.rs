@@ -66,7 +66,7 @@ async fn create_todo(Json(req): Json<CreateTodo>) -> Result<(StatusCode, Json<To
     let sql = format!("INSERT INTO todos (title) VALUES ($1) RETURNING {COLUMNS}");
     let row = DB.query_one(&sql, &[&title]).await?;
     let todo = Todo::from_row(&row);
-    log::info!(id = todo.id; "todo created");
+    tracing::info!(id = todo.id, "todo created");
     Ok((StatusCode::CREATED, Json(todo)))
 }
 
@@ -137,7 +137,7 @@ impl IntoResponse for ApiError {
             Self::BadRequest(message) => (StatusCode::BAD_REQUEST, message),
             Self::NotFound => (StatusCode::NOT_FOUND, "no such todo"),
             Self::Database(err) => {
-                log::error!(error:% = err; "query failed");
+                tracing::error!(error = %err, "query failed");
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal error")
             }
         };
@@ -146,15 +146,7 @@ impl IntoResponse for ApiError {
 }
 
 #[tokio::main]
-async fn main() {
-    // Fail at startup, not on the first query, if Encore's runtime config is
-    // missing.
-    encore::initialize();
-    // `log` records print in Encore's log format, for `encore run` and the
-    // dashboard to show.
-    log::set_logger(encore::telemetry::log::logger()).expect("install logger");
-    log::set_max_level(log::LevelFilter::Info);
-
+async fn main() -> Result<(), encore::Error> {
     let todos = Router::new()
         .route("/todos", get(list_todos).post(create_todo))
         .route(
@@ -164,29 +156,9 @@ async fn main() {
     // The service receives the full path, its /{{name}} prefix included.
     let app = Router::new().nest("/{{name}}", todos);
 
-    let addr = listen_addr();
-    let listener = tokio::net::TcpListener::bind(&addr)
-        .await
-        .expect("bind listener");
-    log::info!(addr:% = addr; "{{name}} listening");
-
-    // On SIGTERM, finish the requests in flight, then let Encore flush its
-    // telemetry before exiting.
-    axum::serve(listener, app)
-        .with_graceful_shutdown(encore::shutdown::signal())
-        .await
-        .expect("serve");
-    std::process::exit(encore::shutdown::drained().await.code());
-}
-
-/// Where to serve. Encore's local run supplies `ENCORE_LISTEN_ADDR`; run on its
-/// own, this falls back to `PORT` and then to 8080.
-fn listen_addr() -> String {
-    match std::env::var("ENCORE_LISTEN_ADDR") {
-        Ok(addr) if !addr.is_empty() => addr,
-        _ => {
-            let port = std::env::var("PORT").unwrap_or_else(|_| "8080".to_string());
-            format!("127.0.0.1:{port}")
-        }
-    }
+    // Serve the app where Encore assigns the service, tracing each request and
+    // printing `tracing` events in Encore's log format. On SIGTERM, finish the
+    // requests in flight, then let Encore close the database connections and
+    // flush its telemetry before exiting.
+    encore::run(app).await
 }

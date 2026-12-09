@@ -4,6 +4,14 @@
   "type": "module",
   "scripts": {
     "start": "bun run index.ts",
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@encore.dev/sdk": "{{sdk_version}}"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.4",
+    "typescript": "^7.0.2"
   }
 }

@@ -1,9 +1,12 @@
 [project]
 name = "{{kebab}}-service"
 version = "0.1.0"
-description = "A minimal HTTP service on the Python standard library"
+description = "A minimal HTTP service on FastAPI"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "encore-dev=={{sdk_version}}",
+    "fastapi>=0.165",
+]
 
 [dependency-groups]
 # `encore test` runs the tests with pytest. Encore's builds leave this group out.

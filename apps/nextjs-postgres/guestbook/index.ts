@@ -2,9 +2,11 @@
 //
 //   GET  /guestbook/entries  the newest entries, newest first
 //   POST /guestbook/entries  add one, from {"name": "...", "message": "..."}
+import { listenAddr, start } from "@encore.dev/sdk";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
 import { Database } from "@encore.dev/sdk/storage/postgres";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 
 // Encore provisions the database and applies ./migrations before the service starts.
 const db = new Database("guestbook", { migrations: "./migrations" });
@@ -70,28 +72,27 @@ function error(message: string, status: number): Response {
   return json({ error: message }, status);
 }
 
-// Encore's local run supplies ENCORE_LISTEN_ADDR as host:port. Run on its own,
-// this falls back to PORT and then to 8080.
-function listenAddr(): { hostname?: string; port: number } {
-  const addr = process.env.ENCORE_LISTEN_ADDR;
-  if (addr) {
-    const at = addr.lastIndexOf(":");
-    return { hostname: addr.slice(0, at) || undefined, port: Number(addr.slice(at + 1)) };
-  }
-  return { port: Number(process.env.PORT ?? 8080) };
-}
+// The host:port Encore assigns the service; run on its own, 0.0.0.0:$PORT
+// (8080 by default). instrument() gives each request a span in Encore's traces.
+const addr = listenAddr();
+const at = addr.lastIndexOf(":");
+const server = Bun.serve(
+  instrument({
+    hostname: addr.slice(0, at),
+    port: Number(addr.slice(at + 1)),
+    routes: {
+      "/guestbook/entries": { GET: listEntries, POST: addEntry },
+    },
+    fetch: () => error("not found", 404),
+    error: (err) => {
+      log.error(err, "request failed");
+      return error("internal error", 500);
+    },
+  }),
+);
 
-const server = Bun.serve({
-  ...listenAddr(),
-  routes: {
-    "/guestbook/entries": { GET: listEntries, POST: addEntry },
-  },
-  fetch: () => error("not found", 404),
-  error: (err) => {
-    log.error(err, "request failed");
-    return error("internal error", 500);
-  },
-});
+// Starts Encore's runtime and registers its OpenTelemetry globals.
+await start();
 
 log.info("listening", { addr: `${server.hostname}:${server.port}` });
 

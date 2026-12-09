@@ -1,61 +1,23 @@
-//! A minimal Encore service: one HTTP route, no dependencies.
+//! A minimal Encore service: one HTTP route that answers with a greeting.
+//!
+//!   ANY /{{name}}, ANY /{{name}}/*  answers "Hello from {{name}}!"
 
-use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpListener, TcpStream};
+use axum::Router;
 
 const SERVICE: &str = "{{name}}";
 
-fn main() -> std::io::Result<()> {
-    let addr = listen_addr();
-    let listener = TcpListener::bind(&addr)?;
-    println!("{SERVICE} listening on {addr}");
-
-    for stream in listener.incoming() {
-        let mut stream = match stream {
-            Ok(stream) => stream,
-            Err(err) => {
-                eprintln!("accept failed: {err}");
-                continue;
-            }
-        };
-        // One bad connection must not end the server. A health check or a port
-        // probe connects and hangs up without reading, and letting that error
-        // reach `main` would stop the service on its first probe.
-        if let Err(err) = serve(&mut stream) {
-            eprintln!("connection failed: {err}");
-        }
-    }
-    Ok(())
+async fn greet() -> String {
+    format!("Hello from {SERVICE}!\n")
 }
 
-/// Reads one request and answers it.
-fn serve(stream: &mut TcpStream) -> std::io::Result<()> {
-    // Read the request line so the client is not left waiting on a peer that
-    // never drained its request.
-    let mut line = String::new();
-    BufReader::new(&*stream).read_line(&mut line)?;
+#[tokio::main]
+async fn main() -> Result<(), encore::Error> {
+    // Every request the service receives, its /{{name}} prefix included,
+    // answers the greeting.
+    let app = Router::new().fallback(greet);
 
-    let body = format!("Hello from {SERVICE}!\n");
-    write!(
-        stream,
-        "HTTP/1.1 200 OK\r\n\
-         Content-Type: text/plain\r\n\
-         Content-Length: {len}\r\n\
-         Connection: close\r\n\
-         \r\n\
-         {body}",
-        len = body.len(),
-    )
-}
-
-/// Where to serve. Encore's local run supplies `ENCORE_LISTEN_ADDR`; run on its
-/// own, this falls back to `PORT` and then to 8080.
-fn listen_addr() -> String {
-    match std::env::var("ENCORE_LISTEN_ADDR") {
-        Ok(addr) if !addr.is_empty() => addr,
-        _ => {
-            let port = std::env::var("PORT").unwrap_or_else(|_| "8080".to_string());
-            format!("127.0.0.1:{port}")
-        }
-    }
+    // Serve the app where Encore assigns the service, tracing each request and
+    // printing logs in Encore's format. On SIGTERM, finish the requests in
+    // flight, then let Encore flush its telemetry before exiting.
+    encore::run(app).await
 }

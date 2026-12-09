@@ -6,8 +6,10 @@
 //   GET    /{{name}}/users/:id     get one
 //   PATCH  /{{name}}/users/:id     update {"name": "...", "surname": "..."}, either optional
 //   DELETE /{{name}}/users/:id     delete one
+import { listenAddr, start } from "@encore.dev/sdk";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { prisma } from "./db";
 import type { User } from "./generated/prisma/client";
 
@@ -121,34 +123,33 @@ async function remove(rawId: string): Promise<Response> {
   return reply({ success: true, result: "User deleted successfully" });
 }
 
-// Encore's local run supplies ENCORE_LISTEN_ADDR as host:port. Run on its own,
-// this falls back to PORT and then to 8080.
-function listenAddr(): { hostname?: string; port: number } {
-  const addr = process.env.ENCORE_LISTEN_ADDR;
-  if (addr) {
-    const at = addr.lastIndexOf(":");
-    return { hostname: addr.slice(0, at) || undefined, port: Number(addr.slice(at + 1)) };
-  }
-  return { port: Number(process.env.PORT ?? 8080) };
-}
-
-const server = Bun.serve({
-  ...listenAddr(),
-  routes: {
-    "/{{name}}/count/users": { GET: count },
-    "/{{name}}/users": { GET: list, POST: create },
-    "/{{name}}/users/:id": {
-      GET: (req) => get(req.params.id),
-      PATCH: (req) => update(req, req.params.id),
-      DELETE: (req) => remove(req.params.id),
+// The host:port Encore assigns the service; run on its own, 0.0.0.0:$PORT
+// (8080 by default). instrument() gives each request a span in Encore's traces.
+const addr = listenAddr();
+const at = addr.lastIndexOf(":");
+const server = Bun.serve(
+  instrument({
+    hostname: addr.slice(0, at),
+    port: Number(addr.slice(at + 1)),
+    routes: {
+      "/{{name}}/count/users": { GET: count },
+      "/{{name}}/users": { GET: list, POST: create },
+      "/{{name}}/users/:id": {
+        GET: (req) => get(req.params.id),
+        PATCH: (req) => update(req, req.params.id),
+        DELETE: (req) => remove(req.params.id),
+      },
     },
-  },
-  fetch: () => fail("not found", 404),
-  error(err) {
-    log.error(err, "handling a request");
-    return fail("internal error", 500);
-  },
-});
+    fetch: () => fail("not found", 404),
+    error(err) {
+      log.error(err, "handling a request");
+      return fail("internal error", 500);
+    },
+  }),
+);
+
+// Starts Encore's runtime and registers its OpenTelemetry globals.
+await start();
 
 log.info("listening", { service, addr: `${server.hostname}:${server.port}` });
 

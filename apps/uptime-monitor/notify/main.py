@@ -12,7 +12,6 @@ from datetime import datetime
 import encore
 import httpx
 from encore import pubsub
-from encore.logs import StructuredLogHandler
 from encore.secrets import Secret
 from encore.storage import postgres
 from fastapi import FastAPI
@@ -35,7 +34,8 @@ def webhook() -> str:
         return ""
 
 
-logging.basicConfig(level=logging.INFO, handlers=[StructuredLogHandler()])
+# `encore.run` prints `logging` records at INFO and above in Encore's log
+# format, with the current trace ids.
 logger = logging.getLogger(__name__)
 
 

@@ -58,24 +58,24 @@ python3 -c 'import secrets; print(secrets.token_urlsafe(50))' | encore secret se
 ```
 
 `DEBUG` is on only when running locally. The admin's CSRF check trusts the service proxy's
-address, `http://localhost:4000`; if you run on another port (`encore run --port`), add it to
+address, `http://{{name}}.localhost:4000`; if you run on another port (`encore run --port`), add it to
 `CSRF_TRUSTED_ORIGINS` in `config/settings.py`.
 
 ## Try it locally
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`{{name}}.localhost:4000/{{name}}`:
 
 ```bash
-curl -s localhost:4000/{{name}}/notes -H 'Content-Type: application/json' \
+curl -s {{name}}.localhost:4000/{{name}}/notes -H 'Content-Type: application/json' \
   -d '{"title": "Hello", "body": "From Django"}'
 # {"id": 1, "title": "Hello", "body": "From Django", "created_at": "..."}
 
-curl -s localhost:4000/{{name}}/notes/1
-curl -s -X PATCH localhost:4000/{{name}}/notes/1 -H 'Content-Type: application/json' \
+curl -s {{name}}.localhost:4000/{{name}}/notes/1
+curl -s -X PATCH {{name}}.localhost:4000/{{name}}/notes/1 -H 'Content-Type: application/json' \
   -d '{"body": "Edited"}'
-curl -s localhost:4000/{{name}}/notes
-curl -s -X DELETE localhost:4000/{{name}}/notes/1
+curl -s {{name}}.localhost:4000/{{name}}/notes
+curl -s -X DELETE {{name}}.localhost:4000/{{name}}/notes/1
 ```
 
 The JSON API has no cookie-based authentication, so it is exempt from CSRF checks; the admin

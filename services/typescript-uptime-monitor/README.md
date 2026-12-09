@@ -20,22 +20,22 @@ A site counts as up when a `GET` for it answers within 10 seconds with a
 
 ```sh
 # Monitor a site. It is checked right away.
-curl -X POST localhost:4000/{{name}}/sites -d '{"url": "encore.dev"}'
+curl -X POST {{name}}.localhost:4000/{{name}}/sites -d '{"url": "encore.dev"}'
 
 # List, get and delete sites.
-curl localhost:4000/{{name}}/sites
-curl localhost:4000/{{name}}/sites/1
-curl -X DELETE localhost:4000/{{name}}/sites/1
+curl {{name}}.localhost:4000/{{name}}/sites
+curl {{name}}.localhost:4000/{{name}}/sites/1
+curl -X DELETE {{name}}.localhost:4000/{{name}}/sites/1
 
 # Check one site now, or all of them (what the cron job does).
-curl -X POST localhost:4000/{{name}}/sites/1/check
-curl -X POST localhost:4000/{{name}}/check-all
+curl -X POST {{name}}.localhost:4000/{{name}}/sites/1/check
+curl -X POST {{name}}.localhost:4000/{{name}}/check-all
 
 # Each site's most recent check.
-curl localhost:4000/{{name}}/status
+curl {{name}}.localhost:4000/{{name}}/status
 
 # Check any URL once, without recording it.
-curl localhost:4000/{{name}}/ping/encore.dev
+curl {{name}}.localhost:4000/{{name}}/ping/encore.dev
 ```
 
 ## Slack

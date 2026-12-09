@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -23,12 +24,10 @@ import (
 	"strings"
 	"time"
 
+	"framework.encore.dev/v2/api"
 	encore "sdk.encore.dev/v2"
-	"sdk.encore.dev/v2/env"
 	"sdk.encore.dev/v2/secrets"
 )
-
-const service = "{{name}}"
 
 // signingSecret is the Slack app's Signing Secret, from its Basic
 // Information page. Slack signs every request with it.
@@ -53,27 +52,32 @@ const maxBodySize = 64 << 10
 // request captured on the way can't be replayed later.
 const maxClockSkew = 5 * time.Minute
 
+// API declares the service's endpoints. Both take the request itself: the
+// usage text is plain text, and a slash command's signature covers its raw
+// body.
+var API = api.Stateless{
+	Routes: api.StatelessRoutes{
+		"GET /{{name}}":         {Handle: api.FuncRaw(index)},
+		"POST /{{name}}/cowsay": {Handle: api.FuncRaw(cowsay)},
+	},
+}
+
 func main() {
-	slog.SetDefault(slog.New(env.NewLogHandler(&env.LogHandlerOptions{Name: service})))
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /"+service, index)
-	mux.HandleFunc("GET /"+service+"/{$}", index)
-	mux.HandleFunc("POST /"+service+"/cowsay", cowsay)
-
 	// Serve until Encore shuts the service down, tracing each request.
-	encore.Run(mux)
+	if err := encore.Run(API.Bind()); err != nil {
+		log.Fatal(err)
+	}
 }
 
 // index describes how to use the bot.
 func index(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	fmt.Fprintf(w, `Slack bot: cowsay for Slack.
+	fmt.Fprint(w, `Slack bot: cowsay for Slack.
 
-Point a Slack slash command's Request URL at POST /%s/cowsay, then type
+Point a Slack slash command's Request URL at POST /{{name}}/cowsay, then type
 "/cowsay Hello!" in Slack. Requests are verified with the Slack app's
 signing secret (the SlackSigningSecret secret).
-`, service)
+`)
 }
 
 // cowsay handles the slash command: it verifies the request came from Slack

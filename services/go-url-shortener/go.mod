@@ -1,5 +1,8 @@
 module {{ident}}
 
-go 1.27.0
+go 1.27.4
 
-require sdk.encore.dev/v2 v2.0.0
+require (
+	framework.encore.dev/v2 v2.0.0
+	sdk.encore.dev/v2 v2.0.0
+)

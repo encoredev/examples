@@ -37,16 +37,16 @@ file, such as `migrations/2_add_tags.up.sql`.
 ## Try it locally
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`{{name}}.localhost:4000/{{name}}`:
 
 ```bash
-curl -s localhost:4000/{{name}}/notes -H 'Content-Type: application/json' \
+curl -s {{name}}.localhost:4000/{{name}}/notes -H 'Content-Type: application/json' \
   -d '{"title": "Hello", "body": "From Flask"}'
 # {"body":"From Flask","created_at":"...","id":1,"title":"Hello"}
 
-curl -s localhost:4000/{{name}}/notes/1
-curl -s -X PATCH localhost:4000/{{name}}/notes/1 -H 'Content-Type: application/json' \
+curl -s {{name}}.localhost:4000/{{name}}/notes/1
+curl -s -X PATCH {{name}}.localhost:4000/{{name}}/notes/1 -H 'Content-Type: application/json' \
   -d '{"body": "Edited"}'
-curl -s localhost:4000/{{name}}/notes
-curl -s -X DELETE localhost:4000/{{name}}/notes/1
+curl -s {{name}}.localhost:4000/{{name}}/notes
+curl -s -X DELETE {{name}}.localhost:4000/{{name}}/notes/1
 ```

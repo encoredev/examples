@@ -8,6 +8,8 @@ A full-stack guestbook built from two Encore services:
 | `guestbook` | A TypeScript API that stores the entries in Postgres.                     |
 
 `web` calls `guestbook` from server-side code with `@encore.dev/sdk/services`.
+`web/instrumentation.ts` starts Encore's runtime as Next.js starts, so each page
+request is recorded in Encore's traces, along with its calls to `guestbook`.
 The `api` gateway (`gateway/encore.gateway.json`) routes `/guestbook/...` to
 `guestbook` and every other path to `web`.
 

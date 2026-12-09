@@ -5,9 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-# Encore's Rust SDK: logging and graceful shutdown.
+# Encore's Rust SDK: serves the app with tracing, logging and graceful shutdown.
 encore-dev = "={{sdk_version}}"
 axum = "0.8"
-log = { version = "0.4", features = ["kv"] }
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

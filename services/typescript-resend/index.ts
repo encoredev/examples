@@ -4,10 +4,12 @@
 // retried without the caller waiting for it.
 //
 //   POST /{{name}}/send   queue an email from {"to": "...", "subject": "...", "html": "..."}
+import { listenAddr, start } from "@encore.dev/sdk";
 import { secret } from "@encore.dev/sdk/config";
 import log from "@encore.dev/sdk/log";
 import { Subscription, Topic } from "@encore.dev/sdk/pubsub";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { Resend } from "resend";
 
 const service = "{{name}}";
@@ -107,28 +109,28 @@ function error(message: string, status: number): Response {
   return Response.json({ error: message }, { status });
 }
 
-// Encore's local run supplies ENCORE_LISTEN_ADDR as host:port. Run on its own,
-// this falls back to PORT and then to 8080.
-function listenAddr(): { hostname?: string; port: number } {
-  const addr = process.env.ENCORE_LISTEN_ADDR;
-  if (addr) {
-    const at = addr.lastIndexOf(":");
-    return { hostname: addr.slice(0, at) || undefined, port: Number(addr.slice(at + 1)) };
-  }
-  return { port: Number(process.env.PORT ?? 8080) };
-}
+// The host:port Encore assigns the service; run on its own, 0.0.0.0:$PORT
+// (8080 by default). instrument() gives each request a span in Encore's traces.
+const addr = listenAddr();
+const at = addr.lastIndexOf(":");
+const server = Bun.serve(
+  instrument({
+    hostname: addr.slice(0, at),
+    port: Number(addr.slice(at + 1)),
+    routes: {
+      "/{{name}}/send": { POST: send },
+    },
+    fetch: () => error("not found", 404),
+    error(err) {
+      log.error(err, "request failed");
+      return error("internal error", 500);
+    },
+  }),
+);
 
-const server = Bun.serve({
-  ...listenAddr(),
-  routes: {
-    "/{{name}}/send": { POST: send },
-  },
-  fetch: () => error("not found", 404),
-  error(err) {
-    log.error(err, "request failed");
-    return error("internal error", 500);
-  },
-});
+// Starts Encore's runtime, registers its OpenTelemetry globals and starts the
+// send-email subscription: until then, it receives no messages.
+await start();
 
 // On shutdown, finish the requests in flight. Encore then waits for the
 // subscription's handlers to finish.

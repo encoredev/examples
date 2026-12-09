@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"framework.encore.dev/v2/errs"
 	"sdk.encore.dev/v2/cron"
 	"sdk.encore.dev/v2/pubsub"
 	"sdk.encore.dev/v2/services"
@@ -28,9 +29,9 @@ var db = postgres.NewDatabase("monitor", postgres.DatabaseConfig{
 })
 
 // checkAllJob checks every site once an hour: when it is due, Encore sends a
-// POST for its Path, which main.go routes to checkAll. Locally it doesn't run
-// on its schedule: run `encore cron trigger check-all`, or POST the path
-// yourself.
+// POST for its Path, which API in main.go routes to CheckAll. Locally it
+// doesn't run on its schedule: run `encore cron trigger check-all`, or POST
+// the path yourself.
 var checkAllJob = cron.NewJob("check-all", cron.JobConfig{
 	Title: "Check all sites",
 	Path:  "/monitor/check-all",
@@ -122,10 +123,10 @@ func ping(ctx context.Context, url string) bool {
 
 // check pings site, records the check, and publishes a StatusChange if the
 // site's status changed since its last check.
-func check(ctx context.Context, site Site) (up bool, err error) {
+func (s *Service) check(ctx context.Context, site Site) (up bool, err error) {
 	up = ping(ctx, site.URL)
 
-	tx, err := db.Begin(ctx)
+	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -163,65 +164,81 @@ func check(ctx context.Context, site Site) (up bool, err error) {
 	return up, tx.Commit()
 }
 
-func checkOne(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || id <= 0 {
-		writeError(w, http.StatusBadRequest, "the site id must be a number")
-		return
-	}
-	var site Site
-	err = getSites(r.Context(), "/site/sites/"+strconv.FormatInt(id, 10), &site)
-	if errors.Is(err, errNoSuchSite) {
-		writeError(w, http.StatusNotFound, "no such site")
-		return
-	}
-	if err != nil {
-		internalError(w, r, err)
-		return
-	}
-	up, err := check(r.Context(), site)
-	if err != nil {
-		internalError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"up": up})
+// CheckParams names the site to check.
+type CheckParams struct {
+	ID int64 `path:"id"`
 }
 
-// checkAll checks every site, up to 8 at a time.
-func checkAll(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
+// Validate rejects a site id that can't exist before Check runs.
+func (p *CheckParams) Validate() error {
+	if p.ID <= 0 {
+		return &errs.Error{Code: errs.InvalidArgument, Message: "the site id must be a positive number"}
+	}
+	return nil
+}
+
+// CheckResponse is the result of a check.
+type CheckResponse struct {
+	// Up is whether the site is up.
+	Up bool `json:"up"`
+}
+
+// Check checks one site now.
+func (s *Service) Check(ctx context.Context, p *CheckParams) (*CheckResponse, error) {
+	var site Site
+	err := getSites(ctx, "/site/sites/"+strconv.FormatInt(p.ID, 10), &site)
+	if errors.Is(err, errNoSuchSite) {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "no such site"}
+	}
+	if err != nil {
+		return nil, err
+	}
+	up, err := s.check(ctx, site)
+	if err != nil {
+		return nil, err
+	}
+	return &CheckResponse{Up: up}, nil
+}
+
+// CheckAllResponse says how many sites were checked.
+type CheckAllResponse struct {
+	// Checked is how many sites were checked.
+	Checked int `json:"checked"`
+}
+
+// CheckAll checks every site, up to 8 at a time. The check-all cron job runs
+// it hourly.
+func (s *Service) CheckAll(ctx context.Context) (*CheckAllResponse, error) {
 	var list struct {
 		Sites []Site `json:"sites"`
 	}
 	if err := getSites(ctx, "/site/sites", &list); err != nil {
-		internalError(w, r, err)
-		return
+		return nil, err
 	}
 
 	var (
-		wg    sync.WaitGroup
-		mu    sync.Mutex
-		errs  []error
-		limit = make(chan struct{}, 8)
+		wg     sync.WaitGroup
+		mu     sync.Mutex
+		failed []error
+		limit  = make(chan struct{}, 8)
 	)
 	for _, site := range list.Sites {
 		wg.Go(func() {
 			limit <- struct{}{}
 			defer func() { <-limit }()
-			if _, err := check(ctx, site); err != nil {
+			if _, err := s.check(ctx, site); err != nil {
 				mu.Lock()
-				errs = append(errs, err)
+				failed = append(failed, err)
 				mu.Unlock()
 			}
 		})
 	}
 	wg.Wait()
-	if err := errors.Join(errs...); err != nil {
-		internalError(w, r, err)
-		return
+	if err := errors.Join(failed...); err != nil {
+		return nil, err
 	}
 	slog.InfoContext(ctx, "checked all sites", "count", len(list.Sites))
-	writeJSON(w, http.StatusOK, map[string]int{"checked": len(list.Sites)})
+	return &CheckAllResponse{Checked: len(list.Sites)}, nil
 }
 
 // SiteStatus is the result of a site's most recent check.
@@ -231,45 +248,46 @@ type SiteStatus struct {
 	CheckedAt time.Time `json:"checked_at"`
 }
 
-// status lists the latest check of each site the site service still has.
-func status(w http.ResponseWriter, r *http.Request) {
+// StatusResponse lists the sites' statuses.
+type StatusResponse struct {
+	Sites []SiteStatus `json:"sites"`
+}
+
+// Status lists the latest check of each site the site service still has.
+func (s *Service) Status(ctx context.Context) (*StatusResponse, error) {
 	var list struct {
 		Sites []Site `json:"sites"`
 	}
-	if err := getSites(r.Context(), "/site/sites", &list); err != nil {
-		internalError(w, r, err)
-		return
+	if err := getSites(ctx, "/site/sites", &list); err != nil {
+		return nil, err
 	}
 	current := make(map[int64]bool, len(list.Sites))
 	for _, site := range list.Sites {
 		current[site.ID] = true
 	}
 
-	rows, err := db.Query(r.Context(), `
+	rows, err := s.db.Query(ctx, `
 		SELECT DISTINCT ON (site_id) site_id, up, checked_at
 		FROM checks
 		ORDER BY site_id, checked_at DESC
 	`)
 	if err != nil {
-		internalError(w, r, err)
-		return
+		return nil, err
 	}
 	defer rows.Close()
 
 	sites := []SiteStatus{}
 	for rows.Next() {
-		var s SiteStatus
-		if err := rows.Scan(&s.ID, &s.Up, &s.CheckedAt); err != nil {
-			internalError(w, r, err)
-			return
+		var st SiteStatus
+		if err := rows.Scan(&st.ID, &st.Up, &st.CheckedAt); err != nil {
+			return nil, err
 		}
-		if current[s.ID] {
-			sites = append(sites, s)
+		if current[st.ID] {
+			sites = append(sites, st)
 		}
 	}
 	if err := rows.Err(); err != nil {
-		internalError(w, r, err)
-		return
+		return nil, err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"sites": sites})
+	return &StatusResponse{Sites: sites}, nil
 }

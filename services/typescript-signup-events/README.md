@@ -19,15 +19,15 @@ migrations in `./migrations`, when the app runs.
 | `GET`  | `/{{name}}/users/:id` | Get one user                                            |
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`{{name}}.localhost:4000/{{name}}`:
 
 ```sh
-curl -X POST localhost:4000/{{name}}/users \
+curl -X POST {{name}}.localhost:4000/{{name}}/users \
   -H 'Content-Type: application/json' \
   -d '{"name": "Ada", "email": "ada@example.com"}'
 
-curl localhost:4000/{{name}}/users
-curl localhost:4000/{{name}}/users/1
+curl {{name}}.localhost:4000/{{name}}/users
+curl {{name}}.localhost:4000/{{name}}/users/1
 ```
 
 ## Sending the email

@@ -1,7 +1,7 @@
 {
   "$schema": "../schema.json",
   "title": "Hello World",
-  "description": "A minimal HTTP service that answers GET requests with a greeting. A starting point with no dependencies, built on the Python standard library.",
+  "description": "A minimal HTTP service that answers GET requests with a greeting. A starting point built on FastAPI and Encore's Python SDK.",
   "lang": "python",
   "category": "demo",
   "tags": [

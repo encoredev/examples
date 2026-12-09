@@ -30,16 +30,16 @@ Queries go through `DB.query`, `DB.query_opt`, `DB.execute` and the other method
 ## Try it locally
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`{{name}}.localhost:4000/{{name}}`:
 
 ```bash
-curl -s localhost:4000/{{name}}/todos -d '{"title": "Buy milk"}' -H 'content-type: application/json'
+curl -s {{name}}.localhost:4000/{{name}}/todos -d '{"title": "Buy milk"}' -H 'content-type: application/json'
 # {"id":1,"title":"Buy milk","done":false,"created_at":"..."}
 
-curl -s localhost:4000/{{name}}/todos
-curl -s localhost:4000/{{name}}/todos/1
-curl -s -X PATCH localhost:4000/{{name}}/todos/1 -d '{"done": true}' -H 'content-type: application/json'
-curl -s -X DELETE localhost:4000/{{name}}/todos/1
+curl -s {{name}}.localhost:4000/{{name}}/todos
+curl -s {{name}}.localhost:4000/{{name}}/todos/1
+curl -s -X PATCH {{name}}.localhost:4000/{{name}}/todos/1 -d '{"done": true}' -H 'content-type: application/json'
+curl -s -X DELETE {{name}}.localhost:4000/{{name}}/todos/1
 ```
 
 Axum's `Json` extractor needs the `content-type: application/json` header.

@@ -16,13 +16,13 @@ memory, so they are lost when the service restarts: a starting point for a CRUD 
 ## Try it locally
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`{{name}}.localhost:4000/{{name}}`:
 
 ```bash
-curl -s localhost:4000/{{name}}/todos -d '{"title": "Write the docs"}'
+curl -s {{name}}.localhost:4000/{{name}}/todos -d '{"title": "Write the docs"}'
 # {"id":1,"title":"Write the docs","done":false}
 
-curl -s localhost:4000/{{name}}/todos/1 -X PATCH -d '{"done": true}'
-curl -s localhost:4000/{{name}}/todos
-curl -s localhost:4000/{{name}}/todos/1 -X DELETE
+curl -s {{name}}.localhost:4000/{{name}}/todos/1 -X PATCH -d '{"done": true}'
+curl -s {{name}}.localhost:4000/{{name}}/todos
+curl -s {{name}}.localhost:4000/{{name}}/todos/1 -X DELETE
 ```

@@ -1,32 +1,33 @@
 // The hello service greets you by name.
 //
 //   GET /hello/:name  answers {"message": "Hello, <name>!"}
+import { listenAddr, start } from "@encore.dev/sdk";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import type { BunRequest } from "bun";
 
 function greet(req: BunRequest<"/hello/:name">): Response {
   return Response.json({ message: `Hello, ${req.params.name}!` });
 }
 
-// Encore's local run supplies ENCORE_LISTEN_ADDR as host:port. Run on its own,
-// this falls back to PORT and then to 8080.
-function listenAddr(): { hostname?: string; port: number } {
-  const addr = process.env.ENCORE_LISTEN_ADDR;
-  if (addr) {
-    const at = addr.lastIndexOf(":");
-    return { hostname: addr.slice(0, at) || undefined, port: Number(addr.slice(at + 1)) };
-  }
-  return { port: Number(process.env.PORT ?? 8080) };
-}
+// The host:port Encore assigns the service; run on its own, 0.0.0.0:$PORT
+// (8080 by default). instrument() gives each request a span in Encore's traces.
+const addr = listenAddr();
+const at = addr.lastIndexOf(":");
+const server = Bun.serve(
+  instrument({
+    hostname: addr.slice(0, at),
+    port: Number(addr.slice(at + 1)),
+    routes: {
+      "/hello/:name": { GET: greet },
+    },
+    fetch: () => Response.json({ error: "not found" }, { status: 404 }),
+  }),
+);
 
-const server = Bun.serve({
-  ...listenAddr(),
-  routes: {
-    "/hello/:name": { GET: greet },
-  },
-  fetch: () => Response.json({ error: "not found" }, { status: 404 }),
-});
+// Starts Encore's runtime and registers its OpenTelemetry globals.
+await start();
 
 log.info("listening", { addr: `${server.hostname}:${server.port}` });
 
