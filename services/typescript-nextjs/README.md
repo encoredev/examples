@@ -57,9 +57,9 @@ module where it is needed:
 
 ```ts
 // billing.ts
-import { client } from "@encore.dev/sdk/clients";
+import { serviceClient } from "@encore.dev/sdk/clients";
 
-const billing = client("billing");
+const billing = serviceClient("billing");
 
 export async function listInvoices() {
   const res = await billing.fetch("/billing/invoices");

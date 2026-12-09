@@ -55,7 +55,7 @@ type Site struct {
 }
 
 // siteService calls the site service, written in TypeScript.
-var siteService = clients.NewClient("site")
+var siteService = clients.NewServiceClient("site")
 
 var errNoSuchSite = errors.New("no such site")
 

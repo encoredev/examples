@@ -8,8 +8,9 @@
 // The DSN comes from the SentryDsn secret. Until it is set, Sentry is
 // disabled and errors are only logged.
 import * as Sentry from "@sentry/bun";
-import { appMeta, listenAddr, start } from "@encore.dev/sdk";
+import { listenAddr, start } from "@encore.dev/sdk";
 import { secret } from "@encore.dev/sdk/config";
+import { appMeta } from "@encore.dev/sdk/env";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
 import { instrument } from "@encore.dev/sdk/tracing/bun";
