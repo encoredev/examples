@@ -1,34 +1,39 @@
-// A minimal Encore service: one HTTP route, no dependencies.
+// A minimal Encore service: one endpoint that greets you by name.
 package main
 
 import (
-	"fmt"
+	"context"
 	"log"
-	"net/http"
-	"os"
+
+	"framework.encore.dev/v2/api"
+	encore "sdk.encore.dev/v2"
 )
 
-const service = "{{name}}"
-
-func main() {
-	http.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
-		fmt.Fprintf(w, "Hello from %s!\n", service)
-	})
-
-	addr := listenAddr()
-	log.Printf("%s listening on %s", service, addr)
-	log.Fatal(http.ListenAndServe(addr, nil))
+// API declares the service's endpoints. Encore reads them from here, so add
+// your own routes to it, under /{{name}}.
+var API = api.Stateless{
+	Routes: api.StatelessRoutes{
+		"GET /{{name}}/hello/{name}": {Handle: api.Func(Greet)},
+	},
 }
 
-// listenAddr is where to serve. Encore's local run supplies
-// ENCORE_LISTEN_ADDR; run on its own, this falls back to PORT and then to 8080.
-func listenAddr() string {
-	if addr := os.Getenv("ENCORE_LISTEN_ADDR"); addr != "" {
-		return addr
+func main() {
+	if err := encore.Run(API.Bind()); err != nil {
+		log.Fatal(err)
 	}
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	return ":" + port
+}
+
+// GreetParams names who to greet.
+type GreetParams struct {
+	Name string `path:"name"`
+}
+
+// GreetResponse is the greeting.
+type GreetResponse struct {
+	Message string `json:"message"`
+}
+
+// Greet greets someone by name.
+func Greet(ctx context.Context, p *GreetParams) (*GreetResponse, error) {
+	return &GreetResponse{Message: "Hello, " + p.Name + "!"}, nil
 }

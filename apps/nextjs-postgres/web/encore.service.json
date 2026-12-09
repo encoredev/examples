@@ -1,4 +1,5 @@
 {
+  "$schema": "https://encore.dev/schemas/service.schema.json",
   "name": "web",
   "lang": "typescript",
   "frontend": {},

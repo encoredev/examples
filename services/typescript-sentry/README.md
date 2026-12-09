@@ -20,9 +20,9 @@ way.
 | `POST /{{name}}/trigger-error` | Throws an error, to see it arrive in Sentry. The body picks it: `{"errorType": "validation" \| "database" \| "permission" \| "timeout" \| "notfound" \| "generic"}`, `generic` when left out. |
 
 ```bash
-curl 'localhost:4000/{{name}}/users?page=1&limit=2'
+curl '{{name}}.localhost:4000/{{name}}/users?page=1&limit=2'
 
-curl localhost:4000/{{name}}/trigger-error -d '{"errorType": "database"}'
+curl {{name}}.localhost:4000/{{name}}/trigger-error -d '{"errorType": "database"}'
 ```
 
 ## Secrets

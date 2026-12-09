@@ -5,9 +5,11 @@ edition = "2021"
 publish = false
 
 [dependencies]
-# Encore's Rust SDK: the Postgres database, logging and graceful shutdown.
+# Encore's Rust SDK: the Postgres database, and serving the app with tracing,
+# logging and graceful shutdown.
 encore-dev = "={{sdk_version}}"
 axum = "0.8"
-log = { version = "0.4", features = ["kv"] }
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+# Structured log events, which `encore::run` prints in Encore's log format.
+tracing = "0.1"

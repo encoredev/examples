@@ -8,10 +8,11 @@
 // The DSN comes from the SentryDsn secret. Until it is set, Sentry is
 // disabled and errors are only logged.
 import * as Sentry from "@sentry/bun";
-import { appMeta } from "@encore.dev/sdk";
+import { appMeta, listenAddr, start } from "@encore.dev/sdk";
 import { secret } from "@encore.dev/sdk/config";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 
 const service = "{{name}}";
 
@@ -163,25 +164,24 @@ function withSentry(
   };
 }
 
-// Encore's local run supplies ENCORE_LISTEN_ADDR as host:port. Run on its own,
-// this falls back to PORT and then to 8080.
-function listenAddr(): { hostname?: string; port: number } {
-  const addr = process.env.ENCORE_LISTEN_ADDR;
-  if (addr) {
-    const at = addr.lastIndexOf(":");
-    return { hostname: addr.slice(0, at) || undefined, port: Number(addr.slice(at + 1)) };
-  }
-  return { port: Number(process.env.PORT ?? 8080) };
-}
+// The host:port Encore assigns the service; run on its own, 0.0.0.0:$PORT
+// (8080 by default). instrument() gives each request a span in Encore's traces.
+const addr = listenAddr();
+const at = addr.lastIndexOf(":");
+const server = Bun.serve(
+  instrument({
+    hostname: addr.slice(0, at),
+    port: Number(addr.slice(at + 1)),
+    routes: {
+      [`/${service}/users`]: { GET: withSentry(listUsers) },
+      [`/${service}/trigger-error`]: { POST: withSentry(triggerError) },
+    },
+    fetch: () => error("not found", 404),
+  }),
+);
 
-const server = Bun.serve({
-  ...listenAddr(),
-  routes: {
-    [`/${service}/users`]: { GET: withSentry(listUsers) },
-    [`/${service}/trigger-error`]: { POST: withSentry(triggerError) },
-  },
-  fetch: () => error("not found", 404),
-});
+// Starts Encore's runtime and registers its OpenTelemetry globals.
+await start();
 
 // On shutdown, finish the requests in flight and send the events Sentry still
 // holds before Encore exits.

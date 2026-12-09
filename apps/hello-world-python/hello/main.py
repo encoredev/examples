@@ -3,14 +3,9 @@
 GET /hello/{name}  answers {"message": "Hello, <name>!"}
 """
 
-import logging
-
 import encore
-from encore.logs import StructuredLogHandler
 from fastapi import FastAPI
 from pydantic import BaseModel
-
-logging.basicConfig(level=logging.INFO, handlers=[StructuredLogHandler()])
 
 
 class Greeting(BaseModel):

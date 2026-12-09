@@ -26,17 +26,17 @@ encore secret set --service {{name}} WebhookSecretGitHub   # the secret entered 
 - **GitHub**: the `X-Hub-Signature-256` header (`sha256=<signature>`) is the HMAC-SHA256 of
   the body.
 
-A webhook with a missing or wrong signature is rejected with `401`. Locally, until a source's
+A webhook with a missing or wrong signature is rejected with `401` and
+`{"code": "unauthenticated", "message": "invalid signature", "details": null}`. Locally, until a source's
 secret is set, its webhooks are accepted without a check; once deployed, they fail until it is.
 Webhooks from any other source are always accepted without a check.
 
 The service is not exposed through your app's gateway. For Stripe and GitHub to reach `POST /{{name}}/webhooks/...`
-once deployed, expose that route: add an `expose` rule to `api` in `encore.service.json`, naming the
-gateway that serves it (`api` here):
+once deployed, expose that route: add an `api` section with an `expose` rule to
+`encore.service.json`, naming the gateway that serves it (`api` here):
 
 ```json
 "api": {
-  "specs": [{ "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }],
   "expose": [{ "gateway": "api", "path": "/{{name}}/webhooks/{source}" }]
 }
 ```
@@ -47,11 +47,11 @@ of its routes stay unexposed.
 ## Routes
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`{{name}}.localhost:4000/{{name}}`:
 
 ```bash
 # Receive a webhook: /{{name}}/webhooks/<source>.
-curl -X POST http://localhost:4000/{{name}}/webhooks/stripe \
+curl -X POST http://{{name}}.localhost:4000/{{name}}/webhooks/stripe \
   -H "Content-Type: application/json" \
   -d '{"type": "payment_intent.succeeded", "data": {"object": {"amount": 2000}}}'
 
@@ -59,25 +59,25 @@ curl -X POST http://localhost:4000/{{name}}/webhooks/stripe \
 SECRET="your-github-secret"
 PAYLOAD='{"ref":"refs/heads/main"}'
 SIG="sha256=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')"
-curl -X POST http://localhost:4000/{{name}}/webhooks/github \
+curl -X POST http://{{name}}.localhost:4000/{{name}}/webhooks/github \
   -H "Content-Type: application/json" \
   -H "X-GitHub-Event: push" \
   -H "X-Hub-Signature-256: $SIG" \
   -d "$PAYLOAD"
 
 # The 50 most recent events, and one of them.
-curl http://localhost:4000/{{name}}/events
-curl http://localhost:4000/{{name}}/events/1
+curl http://{{name}}.localhost:4000/{{name}}/events
+curl http://{{name}}.localhost:4000/{{name}}/events/1
 
 # The 50 most recent notifications, and how many there are of each event type.
-curl http://localhost:4000/{{name}}/notifications
-curl http://localhost:4000/{{name}}/notifications/stats
+curl http://{{name}}.localhost:4000/{{name}}/notifications
+curl http://{{name}}.localhost:4000/{{name}}/notifications/stats
 ```
 
 To send real, signed Stripe events locally, use the [Stripe CLI](https://docs.stripe.com/stripe-cli):
 
 ```bash
-stripe listen --forward-to localhost:4000/{{name}}/webhooks/stripe
+stripe listen --forward-to {{name}}.localhost:4000/{{name}}/webhooks/stripe
 stripe trigger payment_intent.succeeded
 ```
 
@@ -88,7 +88,9 @@ notification.
 
 ## Files
 
-- `main.go`: the HTTP server and its routes.
-- `receive.go`: the receiving route and the signature checks.
-- `events.go`: the database, the topic, its two subscriptions, and the read routes.
+- `main.go`: the service's endpoints, declared with Encore's Go API framework in the `API`
+  variable, and serving them.
+- `receive.go`: the receiving endpoint, which reads the raw body to check its signature, and
+  the signature checks.
+- `events.go`: the database, the topic, its two subscriptions, and the read endpoints.
 - `migrations/`: the database schema, applied by Encore before the service starts.

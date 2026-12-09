@@ -92,7 +92,7 @@ body='command=%2Fcowsay&text=Hello%21'
 ts=$(date +%s)
 sig="v0=$(printf 'v0:%s:%s' "$ts" "$body" | openssl dgst -sha256 -hmac "$secret" -hex | sed 's/^.* //')"
 
-curl -s localhost:4000/{{name}}/cowsay \
+curl -s {{name}}.localhost:4000/{{name}}/cowsay \
   -H "X-Slack-Request-Timestamp: $ts" -H "X-Slack-Signature: $sig" \
   --data "$body"
 ```

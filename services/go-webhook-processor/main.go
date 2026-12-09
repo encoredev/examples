@@ -11,41 +11,43 @@
 package main
 
 import (
-	"encoding/json"
-	"log/slog"
-	"net/http"
+	"log"
 
+	"framework.encore.dev/v2/api"
 	encore "sdk.encore.dev/v2"
-	"sdk.encore.dev/v2/env"
+	"sdk.encore.dev/v2/storage/postgres"
 )
 
-const service = "{{name}}"
+// Service implements the webhook processor's endpoints and subscriptions.
+type Service struct {
+	db postgres.DatabaseRef
+}
+
+func newService() *Service {
+	return &Service{db: db.Write()}
+}
+
+// svc is shared by the API server and the Pub/Sub subscriptions.
+var svc = newService()
+
+// API declares the service's endpoints. Encore reads it to document the
+// service's API, and main serves it. Receive takes the request itself, since
+// a webhook's signature covers its raw body.
+var API = api.Service[*Service]{
+	Routes: api.Routes[*Service]{
+		"POST /{{name}}/webhooks/{source}":  {Handle: api.Raw((*Service).Receive)},
+		"GET /{{name}}/events":              {Handle: api.NoReq((*Service).ListEvents)},
+		"GET /{{name}}/events/{id}":         {Handle: api.Handler((*Service).GetEvent)},
+		"GET /{{name}}/notifications":       {Handle: api.NoReq((*Service).ListNotifications)},
+		"GET /{{name}}/notifications/stats": {Handle: api.NoReq((*Service).NotificationStats)},
+	},
+}
 
 func main() {
-	slog.SetDefault(slog.New(env.NewLogHandler(&env.LogHandlerOptions{Name: service})))
-
-	mux := http.NewServeMux()
-	prefix := "/" + service
-	mux.HandleFunc("POST "+prefix+"/webhooks/{source}", receive)
-	mux.HandleFunc("GET "+prefix+"/events", listEvents)
-	mux.HandleFunc("GET "+prefix+"/events/{id}", getEvent)
-	mux.HandleFunc("GET "+prefix+"/notifications", listNotifications)
-	mux.HandleFunc("GET "+prefix+"/notifications/stats", notificationStats)
-
 	// Serve until Encore shuts the service down, tracing each request. This
 	// also starts the subscriptions declared in events.go. On SIGTERM, the
 	// requests in flight finish before Encore closes the database.
-	encore.Run(mux)
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		slog.Error("writing response", "err", err)
+	if err := encore.Run(API.Bind(svc)); err != nil {
+		log.Fatal(err)
 	}
-}
-
-func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]string{"error": msg})
 }

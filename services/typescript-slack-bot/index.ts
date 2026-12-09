@@ -6,9 +6,11 @@
 //
 // Every slash command request is checked against the Slack app's signing
 // secret, kept in the SlackSigningSecret secret, before it is answered.
+import { listenAddr, start } from "@encore.dev/sdk";
 import { secret } from "@encore.dev/sdk/config";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const service = "{{name}}";
@@ -97,28 +99,27 @@ function verify(headers: Headers, body: Buffer, key: string, nowMs: number): str
   return undefined;
 }
 
-// Encore's local run supplies ENCORE_LISTEN_ADDR as host:port. Run on its own,
-// this falls back to PORT and then to 8080.
-function listenAddr(): { hostname?: string; port: number } {
-  const addr = process.env.ENCORE_LISTEN_ADDR;
-  if (addr) {
-    const at = addr.lastIndexOf(":");
-    return { hostname: addr.slice(0, at) || undefined, port: Number(addr.slice(at + 1)) };
-  }
-  return { port: Number(process.env.PORT ?? 8080) };
-}
+// The host:port Encore assigns the service; run on its own, 0.0.0.0:$PORT
+// (8080 by default). instrument() gives each request a span in Encore's traces.
+const addr = listenAddr();
+const at = addr.lastIndexOf(":");
+const server = Bun.serve(
+  instrument({
+    hostname: addr.slice(0, at),
+    port: Number(addr.slice(at + 1)),
+    // Slack's slash command bodies are a few hundred bytes.
+    maxRequestBodySize: 64 * 1024,
+    routes: {
+      [`/${service}`]: { GET: index },
+      [`/${service}/`]: { GET: index },
+      [`/${service}/cowsay`]: { POST: cowsay },
+    },
+    fetch: () => new Response("not found\n", { status: 404 }),
+  }),
+);
 
-const server = Bun.serve({
-  ...listenAddr(),
-  // Slack's slash command bodies are a few hundred bytes.
-  maxRequestBodySize: 64 * 1024,
-  routes: {
-    [`/${service}`]: { GET: index },
-    [`/${service}/`]: { GET: index },
-    [`/${service}/cowsay`]: { POST: cowsay },
-  },
-  fetch: () => new Response("not found\n", { status: 404 }),
-});
+// Starts Encore's runtime and registers its OpenTelemetry globals.
+await start();
 
 // On shutdown, finish the requests in flight before Encore exits.
 onShutdown(() => server.stop());

@@ -1,1 +1,4 @@
-{ "name": "api" }
+{
+  "$schema": "https://encore.dev/schemas/gateway.schema.json",
+  "name": "api"
+}

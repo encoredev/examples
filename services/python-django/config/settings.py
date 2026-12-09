@@ -37,7 +37,11 @@ if LOCAL:
     # `encore run` forwards requests to the service with `Host: 127.0.0.1`,
     # so the admin's CSRF check is told the service proxy's address. Add
     # yours if you run on another port (`encore run --port`).
-    CSRF_TRUSTED_ORIGINS = ["http://localhost:4000", "http://127.0.0.1:4000"]
+    CSRF_TRUSTED_ORIGINS = [
+        "http://{{name}}.localhost:4000",
+        "http://localhost:4000",
+        "http://127.0.0.1:4000",
+    ]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -97,7 +101,7 @@ USE_TZ = True
 STATIC_URL = "/{{name}}/static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Leave logging as main.py configures it, writing every record in Encore's
-# log format, rather than adding Django's console handler, which writes the
-# same records again as plain text.
+# Leave logging as `encore.run` (in main.py) configures it, writing every
+# record in Encore's log format, rather than adding Django's console handler,
+# which writes the same records again as plain text.
 LOGGING_CONFIG = None

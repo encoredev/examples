@@ -1,21 +1,27 @@
-// A minimal Encore service: one HTTP route, no dependencies.
+// A minimal Encore service: one HTTP route that greets you.
+import { listenAddr, start } from "@encore.dev/sdk";
+import log from "@encore.dev/sdk/log";
+import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 
 const service = "{{name}}";
 
-// Encore's local run supplies ENCORE_LISTEN_ADDR as host:port. Run on its own,
-// this falls back to PORT and then to 8080.
-function listenAddr(): { hostname?: string; port: number } {
-  const addr = process.env.ENCORE_LISTEN_ADDR;
-  if (addr) {
-    const at = addr.lastIndexOf(":");
-    return { hostname: addr.slice(0, at) || undefined, port: Number(addr.slice(at + 1)) };
-  }
-  return { port: Number(process.env.PORT ?? 8080) };
-}
+// The host:port Encore assigns the service; run on its own, 0.0.0.0:$PORT
+// (8080 by default). instrument() gives each request a span in Encore's traces.
+const addr = listenAddr();
+const at = addr.lastIndexOf(":");
+const server = Bun.serve(
+  instrument({
+    hostname: addr.slice(0, at),
+    port: Number(addr.slice(at + 1)),
+    fetch: () => new Response(`Hello from ${service}!\n`),
+  }),
+);
 
-const server = Bun.serve({
-  ...listenAddr(),
-  fetch: () => new Response(`Hello from ${service}!\n`),
-});
+// Starts Encore's runtime and registers its OpenTelemetry globals.
+await start();
 
-console.log(`${service} listening on ${server.hostname}:${server.port}`);
+log.info("listening", { service, addr: `${server.hostname}:${server.port}` });
+
+// On shutdown, finish the requests in flight before Encore flushes telemetry.
+onShutdown(() => server.stop());

@@ -37,6 +37,11 @@ running. Add a schema change as the next numbered file, such as
 Being a service, this app can use anything else from `@encore.dev/sdk` on the server too:
 secrets, Pub/Sub, object storage. Keep those imports out of `"use client"` modules.
 
+`instrumentation.ts` starts Encore's runtime as Next.js starts, so each request is recorded in
+Encore's traces. A Pub/Sub subscription receives messages once the module declaring it is
+loaded and `start()` has run: to have it receive them from the start, import that module in
+`register()` there.
+
 ## Building
 
 `next build` loads every route to read its configuration, and nothing Encore runs is there to

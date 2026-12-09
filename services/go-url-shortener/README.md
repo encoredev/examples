@@ -11,6 +11,8 @@ Postgres database, so you can look the URL up again by its id.
 | `GET /{{name}}/url/{id}` | Answers `{"id": "...", "url": "..."}` for the id, or `404` if there is none. |
 | `GET /{{name}}/url` | Lists every shortened URL: `{"urls": [{"id": "...", "url": "..."}, ...]}`. |
 
+Errors are JSON like `{"code": "not_found", "message": "no url with that id", "details": null}`.
+
 ## Database
 
 The database is named `{{ident}}` and declared in `main.go`. Encore provisions it and applies
@@ -20,12 +22,12 @@ Add a schema change as the next numbered file, such as `migrations/2_add_created
 ## Try it locally
 
 With `encore run` running, call the service through the service proxy at
-`localhost:4000/{{name}}`:
+`{{name}}.localhost:4000/{{name}}`:
 
 ```bash
-curl -s localhost:4000/{{name}}/url -d '{"url": "https://encore.dev"}'
+curl -s {{name}}.localhost:4000/{{name}}/url -d '{"url": "https://encore.dev"}'
 # {"id":"m1qJ8Fmv","url":"https://encore.dev"}
 
-curl -s localhost:4000/{{name}}/url/m1qJ8Fmv
-curl -s localhost:4000/{{name}}/url
+curl -s {{name}}.localhost:4000/{{name}}/url/m1qJ8Fmv
+curl -s {{name}}.localhost:4000/{{name}}/url
 ```

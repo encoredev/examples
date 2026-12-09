@@ -2,14 +2,13 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
+	"framework.encore.dev/v2/errs"
 	"sdk.encore.dev/v2/storage/postgres"
 	"sdk.encore.dev/v2/storage/postgres/sqlerr"
 )
@@ -30,106 +29,106 @@ type Site struct {
 	URL string `json:"url"`
 }
 
-func listSites(w http.ResponseWriter, r *http.Request) {
-	sites, err := allSites(r.Context())
-	if err != nil {
-		internalError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"sites": sites})
+// SitesResponse lists the monitored sites.
+type SitesResponse struct {
+	Sites []Site `json:"sites"`
 }
 
-func addSite(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		URL string `json:"url"`
+// AddSiteParams is the site to monitor.
+type AddSiteParams struct {
+	// URL is the site's address, such as "encore.dev". Without a scheme, it
+	// is checked over https.
+	URL string `json:"url"`
+}
+
+// SiteParams names a site by its id.
+type SiteParams struct {
+	ID int64 `path:"id"`
+}
+
+// ListSites lists the monitored sites.
+func (s *Service) ListSites(ctx context.Context) (*SitesResponse, error) {
+	sites, err := s.allSites(ctx)
+	if err != nil {
+		return nil, err
 	}
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || strings.TrimSpace(in.URL) == "" {
-		writeError(w, http.StatusBadRequest, `the body must be JSON like {"url": "example.com"}`)
-		return
+	return &SitesResponse{Sites: sites}, nil
+}
+
+// AddSite starts monitoring a site, and checks it right away.
+func (s *Service) AddSite(ctx context.Context, p *AddSiteParams) (*AddSiteResponse, error) {
+	site := Site{URL: strings.TrimSpace(p.URL)}
+	if site.URL == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: `the body must be JSON like {"url": "example.com"}`}
 	}
-	ctx := r.Context()
 
 	var count int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM sites").Scan(&count); err != nil {
-		internalError(w, r, err)
-		return
+	if err := s.db.QueryRow(ctx, "SELECT count(*) FROM sites").Scan(&count); err != nil {
+		return nil, err
 	}
 	if count >= maxSites {
-		writeError(w, http.StatusTooManyRequests, "too many sites: at most 20 can be monitored")
-		return
+		return nil, &errs.Error{Code: errs.ResourceExhausted, Message: "too many sites: at most 20 can be monitored"}
 	}
 
-	site := Site{URL: strings.TrimSpace(in.URL)}
-	err := db.QueryRow(ctx, "INSERT INTO sites (url) VALUES ($1) RETURNING id", site.URL).Scan(&site.ID)
+	err := s.db.QueryRow(ctx, "INSERT INTO sites (url) VALUES ($1) RETURNING id", site.URL).Scan(&site.ID)
 	if postgres.ErrCode(err) == sqlerr.UniqueViolation {
-		writeError(w, http.StatusConflict, "the site is already being monitored")
-		return
+		return nil, &errs.Error{Code: errs.AlreadyExists, Message: "the site is already being monitored"}
 	} else if err != nil {
-		internalError(w, r, err)
-		return
+		return nil, err
 	}
 
 	// Check the new site right away, without making the caller wait for it.
 	go func() {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 		defer cancel()
-		if _, err := check(ctx, site); err != nil {
+		if _, err := s.check(ctx, site); err != nil {
 			slog.ErrorContext(ctx, "checking a new site", "site", site.URL, "err", err)
 		}
 	}()
 
-	writeJSON(w, http.StatusCreated, site)
+	return &AddSiteResponse{Site: site, Status: http.StatusCreated}, nil
 }
 
-func getSite(w http.ResponseWriter, r *http.Request) {
-	site, ok := siteFromPath(w, r)
-	if ok {
-		writeJSON(w, http.StatusOK, site)
-	}
+// AddSiteResponse is the added site, answered with 201 Created.
+type AddSiteResponse struct {
+	Site
+	Status int `encore:"httpstatus" json:"-"`
 }
 
-func deleteSite(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+// GetSite returns a monitored site.
+func (s *Service) GetSite(ctx context.Context, p *SiteParams) (*Site, error) {
+	site, err := s.site(ctx, p.ID)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "the site id must be a number")
-		return
+		return nil, err
 	}
+	return &site, nil
+}
+
+// DeleteSite stops monitoring a site, and deletes its checks.
+func (s *Service) DeleteSite(ctx context.Context, p *SiteParams) error {
 	// Its checks are deleted with it (ON DELETE CASCADE).
-	res, err := db.Exec(r.Context(), "DELETE FROM sites WHERE id = $1", id)
+	res, err := s.db.Exec(ctx, "DELETE FROM sites WHERE id = $1", p.ID)
 	if err != nil {
-		internalError(w, r, err)
-		return
+		return err
 	}
 	if res.RowsAffected() == 0 {
-		writeError(w, http.StatusNotFound, "no such site")
-		return
+		return &errs.Error{Code: errs.NotFound, Message: "no such site"}
 	}
-	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
-// siteFromPath loads the site the request's {id} names, or answers the
-// request with why it can't.
-func siteFromPath(w http.ResponseWriter, r *http.Request) (Site, bool) {
-	site := Site{}
-	var err error
-	site.ID, err = strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "the site id must be a number")
-		return site, false
-	}
-	err = db.QueryRow(r.Context(), "SELECT url FROM sites WHERE id = $1", site.ID).Scan(&site.URL)
+// site loads the site with the given id.
+func (s *Service) site(ctx context.Context, id int64) (Site, error) {
+	site := Site{ID: id}
+	err := s.db.QueryRow(ctx, "SELECT url FROM sites WHERE id = $1", id).Scan(&site.URL)
 	if errors.Is(err, postgres.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "no such site")
-		return site, false
-	} else if err != nil {
-		internalError(w, r, err)
-		return site, false
+		return site, &errs.Error{Code: errs.NotFound, Message: "no such site"}
 	}
-	return site, true
+	return site, err
 }
 
-func allSites(ctx context.Context) ([]Site, error) {
-	rows, err := db.Query(ctx, "SELECT id, url FROM sites ORDER BY id")
+func (s *Service) allSites(ctx context.Context) ([]Site, error) {
+	rows, err := s.db.Query(ctx, "SELECT id, url FROM sites ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -137,11 +136,11 @@ func allSites(ctx context.Context) ([]Site, error) {
 
 	sites := []Site{}
 	for rows.Next() {
-		var s Site
-		if err := rows.Scan(&s.ID, &s.URL); err != nil {
+		var site Site
+		if err := rows.Scan(&site.ID, &site.URL); err != nil {
 			return nil, err
 		}
-		sites = append(sites, s)
+		sites = append(sites, site)
 	}
 	return sites, rows.Err()
 }

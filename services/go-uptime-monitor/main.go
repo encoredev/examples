@@ -12,51 +12,50 @@
 package main
 
 import (
-	"encoding/json"
-	"log/slog"
+	"log"
 	"net/http"
+	"time"
 
+	"framework.encore.dev/v2/api"
 	encore "sdk.encore.dev/v2"
-	"sdk.encore.dev/v2/env"
+	"sdk.encore.dev/v2/storage/postgres"
 )
 
-const service = "{{name}}"
-
-func main() {
-	slog.SetDefault(slog.New(env.NewLogHandler(&env.LogHandlerOptions{Name: service})))
-
-	mux := http.NewServeMux()
-	prefix := "/" + service
-	mux.HandleFunc("GET "+prefix+"/sites", listSites)
-	mux.HandleFunc("POST "+prefix+"/sites", addSite)
-	mux.HandleFunc("GET "+prefix+"/sites/{id}", getSite)
-	mux.HandleFunc("DELETE "+prefix+"/sites/{id}", deleteSite)
-	mux.HandleFunc("POST "+prefix+"/sites/{id}/check", checkSite)
-	// The cron job's path, declared in check.go.
-	mux.HandleFunc("POST "+checkAllJob.Path, checkAll)
-	mux.HandleFunc("GET "+prefix+"/status", status)
-	mux.HandleFunc("GET "+prefix+"/ping/{url...}", pingURL)
-
-	// Serve until Encore shuts the service down, tracing each request. This
-	// also starts the Pub/Sub subscription that notifies Slack. On SIGTERM,
-	// the requests in flight finish before Encore closes the database.
-	encore.Run(mux)
+// Service implements the uptime monitor's endpoints.
+type Service struct {
+	db postgres.DatabaseRef
+	// httpClient pings the sites. It gives up on a site that takes longer
+	// than 10 seconds to answer.
+	httpClient *http.Client
 }
 
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		slog.Error("writing response", "err", err)
+func newService() *Service {
+	return &Service{
+		db:         db.Write(),
+		httpClient: &http.Client{Timeout: 10 * time.Second},
 	}
 }
 
-func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]string{"error": msg})
+// API declares the service's endpoints. Encore reads it to document the
+// service's API, and main serves it.
+var API = api.Service[*Service]{
+	Routes: api.Routes[*Service]{
+		"GET /{{name}}/sites":             {Handle: api.NoReq((*Service).ListSites)},
+		"POST /{{name}}/sites":            {Handle: api.Handler((*Service).AddSite)},
+		"GET /{{name}}/sites/{id}":        {Handle: api.Handler((*Service).GetSite)},
+		"DELETE /{{name}}/sites/{id}":     {Handle: api.NoResp((*Service).DeleteSite)},
+		"POST /{{name}}/sites/{id}/check": {Handle: api.Handler((*Service).CheckSite)},
+		"POST /{{name}}/check-all":        {Handle: api.NoReq((*Service).CheckAll)},
+		"GET /{{name}}/status":            {Handle: api.NoReq((*Service).Status)},
+		"GET /{{name}}/ping/{*url}":       {Handle: api.Handler((*Service).Ping)},
+	},
 }
 
-// internalError logs err and answers 500 without revealing it.
-func internalError(w http.ResponseWriter, r *http.Request, err error) {
-	slog.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "err", err)
-	writeError(w, http.StatusInternalServerError, "internal error")
+func main() {
+	// Serve until Encore shuts the service down, tracing each request. This
+	// also starts the Pub/Sub subscription that notifies Slack. On SIGTERM,
+	// the requests in flight finish before Encore closes the database.
+	if err := encore.Run(API.Bind(newService())); err != nil {
+		log.Fatal(err)
+	}
 }
