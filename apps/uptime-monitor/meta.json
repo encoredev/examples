@@ -1,7 +1,7 @@
 {
   "$schema": "../schema.json",
   "title": "Uptime Monitor",
-  "description": "Monitors whether websites are up: a TypeScript service keeps the list of sites, a Go service checks them on a schedule, and a Python service posts to Slack when one goes down or comes back up.",
+  "description": "Monitors whether websites are up, with a React dashboard: a TypeScript service keeps the list of sites, a Go service checks them on a schedule, and a Python service posts to Slack when one goes down or comes back up.",
   "langs": ["typescript", "go", "python"],
-  "tags": ["postgres", "pubsub", "cron", "secrets", "service-calls", "fastapi", "monitoring"]
+  "tags": ["postgres", "pubsub", "cron", "secrets", "service-calls", "fastapi", "monitoring", "react", "frontend"]
 }
