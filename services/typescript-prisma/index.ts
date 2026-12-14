@@ -8,6 +8,7 @@
 //   DELETE /{{name}}/users/:id     delete one
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { prisma } from "./db";
 import type { User } from "./generated/prisma/client";
 
@@ -132,7 +133,7 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   routes: {
     "/{{name}}/count/users": { GET: count },
@@ -148,7 +149,7 @@ const server = Bun.serve({
     log.error(err, "handling a request");
     return fail("internal error", 500);
   },
-});
+}));
 
 log.info("listening", { service, addr: `${server.hostname}:${server.port}` });
 

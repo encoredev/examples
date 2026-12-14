@@ -10,6 +10,7 @@
 //   GET  /{{name}}/notifications/stats how many notifications there are of each event type
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { getEvent, listEvents, listNotifications, notificationStats } from "./events";
 import { receive } from "./receive";
 
@@ -29,7 +30,7 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   maxRequestBodySize: maxBodySize,
   routes: {
@@ -63,7 +64,7 @@ const server = Bun.serve({
     log.error("request failed", { error: String(err) });
     return Response.json({ error: "internal error" }, { status: 500 });
   },
-});
+}));
 
 log.info("listening", { service, addr: `${server.hostname}:${server.port}` });
 

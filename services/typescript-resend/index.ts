@@ -8,6 +8,7 @@ import { secret } from "@encore.dev/sdk/config";
 import log from "@encore.dev/sdk/log";
 import { Subscription, Topic } from "@encore.dev/sdk/pubsub";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { Resend } from "resend";
 
 const service = "{{name}}";
@@ -117,7 +118,7 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   routes: {
     "/{{name}}/send": { POST: send },
@@ -127,7 +128,7 @@ const server = Bun.serve({
     log.error(err, "request failed");
     return error("internal error", 500);
   },
-});
+}));
 
 // On shutdown, finish the requests in flight. Encore then waits for the
 // subscription's handlers to finish.

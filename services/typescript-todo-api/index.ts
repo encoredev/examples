@@ -6,6 +6,8 @@
 //   PATCH  /{{name}}/todos/:id   update {"title": "...", "done": true}, either field optional
 //   DELETE /{{name}}/todos/:id   delete one
 
+import { instrument } from "@encore.dev/sdk/tracing/bun";
+
 const service = "{{name}}";
 const prefix = `/${service}/todos`;
 
@@ -111,6 +113,6 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({ ...listenAddr(), fetch: handle });
+const server = Bun.serve(instrument({ ...listenAddr(), fetch: handle }));
 
 console.log(`${service} listening on ${server.hostname}:${server.port}`);

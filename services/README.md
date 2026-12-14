@@ -51,6 +51,9 @@ user's request (`encore service new` asks what the service should do) is matched
   for the file (`2.0.0a9` in Python manifests, `2.0.0-alpha.9` elsewhere); a CLI built from source
   points the dependency at its checkout instead. Go needs no version: `require sdk.encore.dev/v2
   v2.0.0` is replaced with the installed SDK.
+- For native Bun HTTP servers, import `instrument` from `@encore.dev/sdk/tracing/bun`
+  and pass `instrument(options)` to `Bun.serve` to trace route handlers and the
+  `fetch` fallback. Keep framework-managed servers on their own integrations.
 - Don't tell the user to install packages. `encore service new` runs the install for the
   service's package manager: `bun install` (or npm, pnpm, yarn: `package.json`'s
   `packageManager` field decides, then the program `encore.service.json` runs it with),

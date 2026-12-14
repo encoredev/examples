@@ -7,6 +7,7 @@
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
 import { Database } from "@encore.dev/sdk/storage/postgres";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { randomBytes } from "node:crypto";
 
 const service = "{{name}}";
@@ -85,7 +86,7 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   routes: {
     "/{{name}}/url": { GET: list, POST: shorten },
@@ -96,7 +97,7 @@ const server = Bun.serve({
     log.error(err, "handling a request");
     return error("internal error", 500);
   },
-});
+}));
 
 log.info("listening", { service, addr: `${server.hostname}:${server.port}` });
 

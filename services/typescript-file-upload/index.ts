@@ -10,6 +10,7 @@ import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
 import { Bucket, ObjectNotFound } from "@encore.dev/sdk/storage/objects";
 import { Database } from "@encore.dev/sdk/storage/postgres";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 
 const service = "{{name}}";
 const prefix = `/${service}`;
@@ -172,7 +173,7 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   // Bun's default is 128 MiB; uploads are read into memory whole.
   maxRequestBodySize: 128 * 1024 * 1024,
@@ -191,7 +192,7 @@ const server = Bun.serve({
     log.error(err, "request failed");
     return error("internal error", 500);
   },
-});
+}));
 
 // On shutdown, finish the requests in flight.
 onShutdown(() => server.stop());

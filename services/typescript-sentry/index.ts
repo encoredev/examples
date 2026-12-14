@@ -12,6 +12,7 @@ import { appMeta } from "@encore.dev/sdk";
 import { secret } from "@encore.dev/sdk/config";
 import log from "@encore.dev/sdk/log";
 import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrument } from "@encore.dev/sdk/tracing/bun";
 
 const service = "{{name}}";
 
@@ -174,14 +175,14 @@ function listenAddr(): { hostname?: string; port: number } {
   return { port: Number(process.env.PORT ?? 8080) };
 }
 
-const server = Bun.serve({
+const server = Bun.serve(instrument({
   ...listenAddr(),
   routes: {
     [`/${service}/users`]: { GET: withSentry(listUsers) },
     [`/${service}/trigger-error`]: { POST: withSentry(triggerError) },
   },
   fetch: () => error("not found", 404),
-});
+}));
 
 // On shutdown, finish the requests in flight and send the events Sentry still
 // holds before Encore exits.
