@@ -10,6 +10,6 @@
     "@directus/storage": "13.0.0",
     "@encore.dev/sdk": "{{sdk_version}}",
     "directus": "12.7.0",
-    "sanitize-html": "2.18.1"
+    "sanitize-html": "2.18.2"
   }
 }
