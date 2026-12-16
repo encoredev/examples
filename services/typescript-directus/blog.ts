@@ -2,12 +2,19 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
 import type { ReadableStream } from 'node:stream/web'
 import type { DatabaseRef } from '@encore.dev/sdk/storage/postgres'
+import sanitizeHtml from 'sanitize-html'
 import { files } from './storage.ts'
 
 type Post = { title: string; slug: string; published_on: string | null; cover: string | null; body: string | null }
 
-// Post bodies are HTML written in the Studio, so the pages allow no scripts:
-// anything an editor pastes renders, but never runs.
+// Post bodies are HTML written in the Studio. They are cut down to formatting,
+// links and images, and the pages allow no scripts on top of that.
+const sanitize = (html: string) =>
+  sanitizeHtml(html, {
+    allowedTags: [...sanitizeHtml.defaults.allowedTags, 'img'],
+    allowedSchemes: ['http', 'https', 'mailto'],
+  })
+
 const pageHeaders = {
   'content-type': 'text/html; charset=utf-8',
   'content-security-policy':
@@ -143,7 +150,7 @@ export function blogHandler(db: DatabaseRef, prefix: string) {
         WHERE slug = ${decodeURIComponent(slug)} AND status = 'published'`
       if (!post) return notFound(res)
       res.writeHead(200, pageHeaders)
-      res.end(page(post.title, `<p><a href="${prefix}/blog">← All posts</a></p><h1>${escape(post.title)}</h1>${date(post)}${cover(post)}${post.body ?? ''}`))
+      res.end(page(post.title, `<p><a href="${prefix}/blog">← All posts</a></p><h1>${escape(post.title)}</h1>${date(post)}${cover(post)}${sanitize(post.body ?? '')}`))
       return true
     }
 
