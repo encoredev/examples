@@ -1,0 +1,18 @@
+{
+  "$schema": "../schema.json",
+  "title": "Directus Headless CMS with a Blog",
+  "description": "A Directus headless CMS with a sample blog: posts are edited in the Directus Studio and published at /blog, with Postgres, file uploads in an object storage bucket, Redis and secrets provisioned by Encore.",
+  "lang": "typescript",
+  "category": "framework",
+  "framework": "directus",
+  "tags": [
+    "http",
+    "cms",
+    "blog",
+    "postgres",
+    "objects",
+    "redis",
+    "secrets",
+    "directus"
+  ]
+}
