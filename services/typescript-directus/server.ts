@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import http from 'node:http'
 import { syncBuiltinESMExports } from 'node:module'
-import { appMeta } from '@encore.dev/sdk'
+import { appMeta } from '@encore.dev/sdk/env'
 import { secret } from '@encore.dev/sdk/config'
 import { Database } from '@encore.dev/sdk/storage/postgres'
 import { Database as Redis } from '@encore.dev/sdk/storage/redis'

@@ -6,6 +6,23 @@ import { files } from './storage.ts'
 
 type Post = { title: string; slug: string; published_on: string | null; cover: string | null; body: string | null }
 
+// Post bodies are HTML written in the Studio, so the pages allow no scripts:
+// anything an editor pastes renders, but never runs.
+const pageHeaders = {
+  'content-type': 'text/html; charset=utf-8',
+  'content-security-policy':
+    "default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+}
+
+// Covers are uploads, so they are sent as downloads that can't run, which an
+// <img> still displays.
+const imageHeaders = {
+  'content-disposition': 'attachment',
+  'content-security-policy': "default-src 'none'; sandbox",
+  'x-content-type-options': 'nosniff',
+}
+
 /**
  * Creates the `posts` collection with a few sample posts, the first time
  * Directus starts on an empty database.
@@ -114,7 +131,7 @@ export function blogHandler(db: DatabaseRef, prefix: string) {
         WHERE id = ${image[1]} AND id IN (SELECT cover FROM posts WHERE status = 'published')`
       if (!file) return notFound(res)
       const download = await files.download(file.filename_disk)
-      res.writeHead(200, { 'content-type': file.type })
+      res.writeHead(200, { ...imageHeaders, 'content-type': file.type })
       Readable.fromWeb(download.stream() as ReadableStream).pipe(res)
       return true
     }
@@ -125,7 +142,7 @@ export function blogHandler(db: DatabaseRef, prefix: string) {
         SELECT title, slug, published_on::text, cover, body FROM posts
         WHERE slug = ${decodeURIComponent(slug)} AND status = 'published'`
       if (!post) return notFound(res)
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      res.writeHead(200, pageHeaders)
       res.end(page(post.title, `<p><a href="${prefix}/blog">← All posts</a></p><h1>${escape(post.title)}</h1>${date(post)}${cover(post)}${post.body ?? ''}`))
       return true
     }
@@ -136,7 +153,7 @@ export function blogHandler(db: DatabaseRef, prefix: string) {
     const list = posts
       .map((p) => `<article><h2><a href="${prefix}/blog/${encodeURIComponent(p.slug)}">${escape(p.title)}</a></h2>${date(p)}${cover(p)}</article>`)
       .join('')
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    res.writeHead(200, pageHeaders)
     res.end(page('Blog', `<h1>Blog</h1>${list || '<p>No published posts yet.</p>'}<p><a href="${prefix}/admin">Edit posts in the Studio</a></p>`))
     return true
   }
