@@ -1,15 +1,31 @@
 # {{name}}
 
-A webhook processor. It receives webhooks from Stripe, GitHub or any other sender, checks
-their signatures, and publishes each one to a Pub/Sub topic. Two subscriptions in this
-service handle every message independently (the fan-out pattern):
+This TypeScript service runs on Bun. It accepts webhooks, checks signatures for Stripe
+and GitHub when configured, and queues each event on a Pub/Sub topic. Two subscriptions
+process each message independently in the background.
 
 - `{{kebab}}-process-events` stores every event in Postgres.
 - `{{kebab}}-notify-important` stores the important ones (payments, failed invoices, cancelled
   subscriptions, pushes, pull requests, releases) as notifications.
 
-The receiving route answers as soon as the webhook is queued, so a slow database never makes
-the sender time out, and a failed insert is retried by Pub/Sub.
+The receiving route answers as soon as the webhook is queued. A failed insert is retried
+by Pub/Sub. A unique message ID in each table makes a repeated delivery of the same
+message safe. Two separate HTTP requests publish two different messages. To deduplicate
+retries from the sender, also check a stable event ID from that sender.
+
+## Test retries locally
+
+Run the [service tests](events.test.ts) from your app.
+
+```bash
+encore test --services {{name}}
+```
+
+Each test gets its own Postgres database. The [testing helpers](https://encore.dev/docs/ts/develop/testing)
+record published messages so the tests can call `deliver()` to run a subscription.
+The tests cover a failed insert followed by a retry, a lost acknowledgement after
+a commit and two distinct requests with the same body. Start the app with `encore run`
+to try automatic delivery with the requests below.
 
 ## Signing secrets
 
@@ -26,23 +42,25 @@ encore secret set --service {{name}} WebhookSecretGitHub   # the secret entered 
 - **GitHub**: the `X-Hub-Signature-256` header (`sha256=<signature>`) is the HMAC-SHA256 of
   the body.
 
-A webhook with a missing or wrong signature is rejected with `401`. Until a source's secret
-is set, its webhooks are accepted without a check, and webhooks from any other source always
-are, so set both before the webhook routes can be reached from the internet.
+Once a signing secret is set, a missing or wrong signature for that sender returns `401`.
+The demo accepts unsigned events from other sources and when a secret is missing.
+Before exposing a route, change `verify` in `receive.ts` to reject requests when the
+sender's secret is unavailable.
 
-The service is not exposed through your app's gateway. For Stripe and GitHub to reach `POST /{{name}}/webhooks/...`
-once deployed, expose that route: add an `expose` rule to `api` in `encore.service.json`, naming the
-gateway that serves it (`api` here):
+The service is private by default. To expose only the Stripe webhook, set the Stripe
+secret in the target environment and add an `expose` rule to `api` in
+`encore.service.json`, naming the gateway that serves it (`api` here).
 
 ```json
-"api": {
-  "specs": [{ "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }],
-  "expose": [{ "gateway": "api", "path": "/{{name}}/webhooks/{source}" }]
+{
+  "api": {
+    "specs": [{ "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }],
+    "expose": [{ "gateway": "api", "path": "/{{name}}/webhooks/stripe" }]
+  }
 }
 ```
 
-The gateway then takes requests for that path, and only that path, for the service; the rest
-of its routes stay unexposed.
+Add a separate rule for `/{{name}}/webhooks/github` if you also use GitHub.
 
 ## Routes
 

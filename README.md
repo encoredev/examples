@@ -1,18 +1,85 @@
 <p align="center" dir="auto">
 <a href="https://encore.dev"><img src="https://user-images.githubusercontent.com/78424526/214602214-52e0483a-b5fc-4d4c-b03e-0b7b23e012df.svg" width="160px" alt="encore icon"></img></a><br/><br/>
 <b>Encore Templates</b><br/>
-Service templates for the <a href="https://github.com/encoredev/encore">Encore</a> Cloud SDK, in TypeScript, Go, Python and Rust.
+App and service templates for the <a href="https://github.com/encoredev/encore">Encore</a> Cloud SDK in TypeScript, Go, Python and Rust.
 </p>
 
-Each template is one service that `encore service new` adds to an existing Encore app. They
-live in [`services/`](services), one directory per template, and the directory's name is the
-template's id.
+These examples declare infrastructure in application code. Run Postgres and Pub/Sub
+locally with the Encore CLI, then choose whether to [deploy to AWS or Google Cloud](#deploy-to-aws-or-google-cloud).
+
+- For a **new app**, start with a [Next.js guestbook with Postgres](apps/nextjs-postgres)
+  or a [Hello World app](#app-templates) in your language.
+- For an **existing backend**, [try a background job locally](#test-a-background-job-locally)
+  in a separate app. To run your own code, [add one service at a time](https://encore.dev/docs/platform/migration/migrate-to-encore)
+  and keep your framework, database connections and deployment pipeline.
+- In an **existing Encore app**, add a [service template](#templates) with `encore service new`.
+  These templates use the Cloud SDK (`encore.app.json`). For `encore.app`, see the
+  [Encore v1 examples](https://github.com/encoredev/examples/tree/main).
 
 ## Install Encore
 
 - **macOS:** `brew install encoredev/tap/encore`
 - **Linux:** `curl -L https://encore.dev/install.sh | bash`
 - **Windows:** `iwr https://encore.dev/install.ps1 | iex`
+
+## Test a background job locally
+
+Suppose your API runs on ECS with RDS or on Cloud Run with Cloud SQL. You want to
+accept webhooks without making the sender wait for a database write. Try that change
+with synthetic events before connecting the API or giving a worker access to your database.
+
+With [Bun](https://bun.sh/) installed, start a small TypeScript app and add the
+[webhook processor](services/typescript-webhook-processor) alongside its HTTP service.
+This trial runs locally without a cloud account.
+
+```bash
+encore app new worker-trial --template hello-world-typescript
+cd worker-trial
+encore service new hooks --template typescript-webhook-processor
+encore test --services hooks
+```
+
+The [tests](services/typescript-webhook-processor/events.test.ts) exercise two
+subscriptions to the same topic. One can store a notification while the other retries
+a failed insert. Delivering the same message again leaves one row in each table.
+Each test gets its own local Postgres database and controls when messages are delivered.
+
+Start the app with `encore run` to see automatic delivery. In another terminal, send a
+sample event. Use the port Encore prints if it differs from 4000.
+
+```bash
+curl http://hooks.localhost:4000/hooks/webhooks/demo -H 'Content-Type: application/json' \
+  -d '{"event":"release","version":"1.0"}'
+```
+
+Once the subscribers have run, look for the release in both responses.
+
+```bash
+curl http://hooks.localhost:4000/hooks/events
+curl http://hooks.localhost:4000/hooks/notifications
+```
+
+If either list is empty, repeat the reads. Keep the unsigned demo route private.
+Use `encore run stop` in the app directory to stop the session.
+
+## Deploy to AWS or Google Cloud
+
+The optional Encore Platform can provision the resources declared in
+[`events.ts`](services/typescript-webhook-processor/events.ts) and deploy the service
+in your AWS account or Google Cloud project. The exact resources depend on the environment.
+
+| Component | [AWS](https://encore.dev/docs/platform/infrastructure/aws) | [Google Cloud](https://encore.dev/docs/platform/infrastructure/gcp) |
+| --- | --- | --- |
+| Service | ECS on Fargate or EKS | Cloud Run or GKE |
+| Postgres database | Amazon RDS | Cloud SQL |
+| Topic and subscriptions | SNS and SQS | Pub/Sub |
+
+This requires a [paid plan](https://encore.dev/pricing) plus your cloud bill.
+Before deploying, [connect your cloud account](https://encore.dev/docs/platform/deploy/own-cloud)
+and check the [target environment, region and branch](https://encore.dev/docs/platform/deploy/deploying).
+The example declares a new database and topic. It doesn't import an existing database or queue.
+If your team manages all infrastructure, you can [use your own CI/CD pipeline](https://encore.dev/docs/self-host/ci-cd)
+and supply the resource configuration yourself.
 
 ## Add a service from a template
 
@@ -23,8 +90,8 @@ encore service new billing
 ```
 
 In a terminal, this opens a picker with a tab per category, a language filter, a search over
-the templates' descriptions, and a preview of the files each one adds. To skip the picker,
-name a template, or describe the service and take the best match:
+the templates' descriptions, and a preview of the files each one adds. Use the template's
+directory name to skip the picker, or describe the service to search for matches.
 
 ```bash
 encore service new billing --template typescript-stripe
@@ -47,7 +114,9 @@ The categories are the picker's tabs:
 
 | Template | Category | Description |
 | -- | -- | -- |
+| [`typescript-adonisjs`](services/typescript-adonisjs) | framework | AdonisJS API with Postgres and token authentication |
 | [`typescript-clerk`](services/typescript-clerk) | integration | Clerk Authentication |
+| [`typescript-directus`](services/typescript-directus) | framework | Directus blog with Postgres, Redis and object storage |
 | [`typescript-fastify`](services/typescript-fastify) | framework | Fastify REST API with Postgres |
 | [`typescript-file-upload`](services/typescript-file-upload) | demo | File Uploads |
 | [`typescript-hello-world`](services/typescript-hello-world) | demo | Hello World |
@@ -61,7 +130,7 @@ The categories are the picker's tabs:
 | [`typescript-todo-api`](services/typescript-todo-api) | demo | Todo REST API |
 | [`typescript-uptime-monitor`](services/typescript-uptime-monitor) | demo | Uptime Monitor |
 | [`typescript-url-shortener`](services/typescript-url-shortener) | demo | URL Shortener |
-| [`typescript-webhook-processor`](services/typescript-webhook-processor) | demo | Webhook Processor |
+| [`typescript-webhook-processor`](services/typescript-webhook-processor) | demo | Webhook processing with Postgres, Pub/Sub and retry tests |
 
 ### Go
 
@@ -72,14 +141,14 @@ The categories are the picker's tabs:
 | [`go-todo-api`](services/go-todo-api) | demo | Todo REST API |
 | [`go-uptime-monitor`](services/go-uptime-monitor) | demo | Uptime Monitor |
 | [`go-url-shortener`](services/go-url-shortener) | demo | URL Shortener |
-| [`go-webhook-processor`](services/go-webhook-processor) | demo | Webhook Processor |
+| [`go-webhook-processor`](services/go-webhook-processor) | demo | Webhook processing with Postgres and Pub/Sub |
 
 ### Python
 
 | Template | Category | Description |
 | -- | -- | -- |
 | [`python-django`](services/python-django) | framework | Django Notes API |
-| [`python-fastapi`](services/python-fastapi) | framework | FastAPI Notes API |
+| [`python-fastapi`](services/python-fastapi) | framework | FastAPI notes API with Postgres |
 | [`python-flask`](services/python-flask) | framework | Flask Notes API |
 | [`python-hello-world`](services/python-hello-world) | demo | Hello World |
 
