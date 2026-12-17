@@ -1,0 +1,10 @@
+{
+  "name": "{{name}}",
+  "lang": "typescript",
+  "dev": { "script": "dev:encore" },
+  "build": { "script": "build:encore" },
+  "start": ["npm", "run", "start:encore"],
+  "api": {
+    "specs": [{ "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }]
+  }
+}
