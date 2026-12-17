@@ -11,7 +11,7 @@
 */
 
 import { Env } from '@adonisjs/core/env'
-import { appMeta } from '@encore.dev/sdk'
+import { appMeta } from '@encore.dev/sdk/env'
 import { secret } from '@encore.dev/sdk/config'
 
 /**

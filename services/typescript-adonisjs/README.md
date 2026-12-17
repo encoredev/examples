@@ -49,19 +49,18 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 
 ## Try it locally
 
-With `encore run` running, call the service through the service proxy, which routes on the
-first path segment (the service's name) and passes the rest on. Since the routes themselves
-start with `/{{name}}`, the name appears twice:
+With `encore run` running, call the service through the service proxy at
+`{{name}}.localhost:4000/{{name}}`:
 
 ```bash
-curl -s localhost:4000/{{name}}/{{name}}/auth/signup -H 'Content-Type: application/json' \
+curl -s {{name}}.localhost:4000/{{name}}/auth/signup -H 'Content-Type: application/json' \
   -d '{"fullName": "Ada", "email": "ada@example.com", "password": "secret-pass-123", "passwordConfirmation": "secret-pass-123"}'
 # {"data": {"token": "oat_...", "user": {...}}}
 
-curl -s localhost:4000/{{name}}/{{name}}/auth/login -H 'Content-Type: application/json' \
+curl -s {{name}}.localhost:4000/{{name}}/auth/login -H 'Content-Type: application/json' \
   -d '{"email": "ada@example.com", "password": "secret-pass-123"}'
 
-curl -s localhost:4000/{{name}}/{{name}}/account/profile -H 'Authorization: Bearer oat_...'
+curl -s {{name}}.localhost:4000/{{name}}/account/profile -H 'Authorization: Bearer oat_...'
 ```
 
 To serve the routes publicly, expose them on one of your app's gateways in
