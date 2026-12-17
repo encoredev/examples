@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "bun run index.ts",
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --timeout 30000"
   },
   "dependencies": {
     "@encore.dev/sdk": "{{sdk_version}}"

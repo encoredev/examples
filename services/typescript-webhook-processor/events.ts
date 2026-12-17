@@ -1,10 +1,10 @@
 import log from "@encore.dev/sdk/log";
-import { Subscription, Topic } from "@encore.dev/sdk/pubsub";
+import { type Message, Subscription, Topic } from "@encore.dev/sdk/pubsub";
 import { Database } from "@encore.dev/sdk/storage/postgres";
 
 // db holds the events and notifications. Encore provisions it and applies
 // ./migrations before the service starts.
-const db = new Database("{{ident}}", { migrations: "./migrations" });
+export const db = new Database("{{ident}}", { migrations: "./migrations" });
 
 /** A webhook received, as it is published. */
 export interface WebhookEvent {
@@ -20,17 +20,21 @@ export const webhooks = new Topic<WebhookEvent>("{{kebab}}-webhook-received", {
   deliveryGuarantee: "at-least-once",
 });
 
-// Store every event.
-new Subscription(webhooks, "{{kebab}}-process-events", {
-  handler: async (msg) => {
-    const event = msg.data;
-    log.info("processing webhook", { source: event.source, type: event.event_type });
-    await db.exec`
-      INSERT INTO webhook_events (source, event_type, payload, received_at)
-      VALUES (${event.source}, ${event.event_type}, ${event.payload}, ${new Date(event.received_at)})
-    `;
-  },
+export const processEvents = new Subscription(webhooks, "{{kebab}}-process-events", {
+  handler: storeEvent,
 });
+
+// If the write commits but the acknowledgement is lost, the same message
+// can arrive again. Its ID stays the same across delivery attempts.
+export async function storeEvent(msg: Message<WebhookEvent>): Promise<void> {
+  const event = msg.data;
+  log.info("processing webhook", { source: event.source, type: event.event_type });
+  await db.exec`
+    INSERT INTO webhook_events (message_id, source, event_type, payload, received_at)
+    VALUES (${msg.id}, ${event.source}, ${event.event_type}, ${event.payload}, ${new Date(event.received_at)})
+    ON CONFLICT (message_id) DO NOTHING
+  `;
+}
 
 // The event types kept as notifications.
 const importantEvents = new Set([
@@ -44,17 +48,20 @@ const importantEvents = new Set([
 ]);
 
 // Keep the important events as notifications.
-new Subscription(webhooks, "{{kebab}}-notify-important", {
-  handler: async (msg) => {
-    const event = msg.data;
-    if (!importantEvents.has(event.event_type)) return;
-    log.info("important webhook event", { source: event.source, type: event.event_type });
-    await db.exec`
-      INSERT INTO notifications (source, event_type, payload)
-      VALUES (${event.source}, ${event.event_type}, ${event.payload})
-    `;
-  },
+export const notifyImportant = new Subscription(webhooks, "{{kebab}}-notify-important", {
+  handler: storeNotification,
 });
+
+export async function storeNotification(msg: Message<WebhookEvent>): Promise<void> {
+  const event = msg.data;
+  if (!importantEvents.has(event.event_type)) return;
+  log.info("important webhook event", { source: event.source, type: event.event_type });
+  await db.exec`
+    INSERT INTO notifications (message_id, source, event_type, payload)
+    VALUES (${msg.id}, ${event.source}, ${event.event_type}, ${event.payload})
+    ON CONFLICT (message_id) DO NOTHING
+  `;
+}
 
 /** A webhook event as it is stored. */
 export interface StoredEvent {

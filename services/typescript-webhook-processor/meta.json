@@ -1,7 +1,7 @@
 {
   "$schema": "../schema.json",
   "title": "Webhook Processor",
-  "description": "Receives webhooks from Stripe, GitHub or any other sender, verifies their signatures against a secret, queues them on Pub/Sub and stores them in Postgres, keeping the important ones (payments, pushes, releases) as notifications with per-type counts. Running on Bun.",
+  "description": "Process webhooks in the background with Bun, Pub/Sub and Postgres. Two subscriptions store events and notifications. Test failed writes, retries and duplicate deliveries locally. Supports signature checks for Stripe and GitHub.",
   "lang": "typescript",
   "category": "demo",
   "framework": "bun",
@@ -10,6 +10,8 @@
     "http",
     "postgres",
     "pubsub",
+    "background-jobs",
+    "retries",
     "secrets",
     "stripe",
     "github"
