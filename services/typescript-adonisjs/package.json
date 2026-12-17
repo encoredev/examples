@@ -64,6 +64,7 @@
     "@adonisjs/core": "^7.7.0",
     "@adonisjs/cors": "^3.0.1",
     "@adonisjs/http-server": "^9.4.0",
+    "@adonisjs/limiter": "^3.1.0",
     "@adonisjs/lucid": "^22.5.0",
     "@adonisjs/session": "^8.4.0",
     "@adonisjs/shield": "^9.0.1",
