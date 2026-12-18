@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema.json",
+  "title": "Starlette CSV exports with Pub/Sub",
+  "description": "Queue a CSV export from a Starlette route and download it when a background subscriber has written it to a private bucket. An ASGI service in Python with tests for delayed and repeated delivery.",
+  "lang": "python",
+  "category": "framework",
+  "framework": "starlette",
+  "tags": ["http", "asgi", "pubsub", "background-jobs", "object-storage", "csv"]
+}
