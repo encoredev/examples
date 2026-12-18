@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema.json",
+  "title": "Hono API with expiring Redis drafts",
+  "description": "Save a short text draft for ten minutes and retrieve it by ID. A Hono app on Node.js with a Redis cache, a request body limit and tests for missing keys and expiration.",
+  "lang": "typescript",
+  "category": "framework",
+  "framework": "hono",
+  "tags": ["http", "nodejs", "redis", "cache", "ttl"]
+}

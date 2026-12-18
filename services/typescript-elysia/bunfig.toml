@@ -1,0 +1,3 @@
+# `bun test` gives each test databases, buckets and topics of its own.
+[test]
+preload = ["@encore.dev/sdk/testing/bun"]

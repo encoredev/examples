@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema.json",
+  "title": "ElysiaJS ticket API with Postgres",
+  "description": "Claim tickets for a show using Elysia on Bun. Validate JSON requests and use one conditional update in Postgres to avoid overselling. Includes a migration and tests for concurrent requests.",
+  "lang": "typescript",
+  "category": "framework",
+  "framework": "elysia",
+  "tags": ["http", "bun", "elysiajs", "postgres", "validation", "concurrency"]
+}
