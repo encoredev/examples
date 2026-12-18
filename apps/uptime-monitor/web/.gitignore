@@ -1,0 +1,4 @@
+node_modules/
+dist/
+encore_gen/
+*.tsbuildinfo
