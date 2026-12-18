@@ -4,6 +4,21 @@ A REST API for notes, built on [Flask](https://flask.palletsprojects.com/). Note
 Postgres database that Encore provisions. The views are `async def`, so they await the Encore
 SDK directly, and errors are answered as JSON.
 
+## Add the service
+
+If the CLI already generated this service, skip to [Try it locally](#try-it-locally).
+
+[Install the Encore CLI v2](https://encore.dev/docs/installation) and [uv](https://docs.astral.sh/uv/).
+If you don't have an Encore app yet, run `encore app init` in an empty directory.
+From the app root, add the service and start it.
+
+```bash
+encore service new journal --template python-flask
+encore run
+```
+
+Use the requests in `journal/README.md` to try the API.
+
 ## Routes
 
 | Route | What it does |

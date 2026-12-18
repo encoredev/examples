@@ -25,17 +25,26 @@ locally with the Encore CLI, then choose whether to [deploy to AWS or Google Clo
 
 ## Use your web framework
 
-These examples keep the framework's routes and add infrastructure with the Cloud SDK.
-Use the guides to adapt your own app or try the templates in a separate directory.
+The [service templates](services) in this repo power `encore service new`.
+Try a template in a separate app or use the linked guides and code to add
+infrastructure to routes you already have.
 
-| Framework | Runnable example | Guide for an existing app |
+| Framework | Runnable example | Using your own app |
 | --- | --- | --- |
 | Express | [Record shipment events with Pub/Sub and Postgres](services/typescript-express) | [Deploy an Express TypeScript API to AWS](https://encore.dev/docs/guides/express-typescript-aws) |
 | NestJS | [Upload files to a private bucket and count words in the background](services/typescript-nestjs) | [Add file uploads and background jobs to NestJS](https://encore.dev/docs/guides/nestjs-file-uploads) |
+| AdonisJS | [Sign up users and issue access tokens](services/typescript-adonisjs) | [Connect Lucid to Postgres and keep your migrations](services/typescript-adonisjs/config/database.ts) |
+| Hono | [Keep short-lived drafts in Redis](services/typescript-hono) | [Serve a Hono app on Node.js](https://encore.dev/docs/frameworks) |
+| ElysiaJS | [Claim tickets without overselling on Bun](services/typescript-elysia) | [Pass a Fetch handler to Encore](services/typescript-elysia/server.ts) |
 | FastAPI | [Store notes in Postgres](services/python-fastapi) or [process alerts from Pub/Sub](apps/uptime-monitor/notify/main.py) | [Add background jobs to FastAPI](https://encore.dev/docs/guides/fastapi-background-jobs) |
-| Axum (Rust) | [Save receipts in a private bucket](services/rust-axum-object-storage) or [store todos in Postgres](services/rust-axum) | [Add S3 or Cloud Storage to an Axum API](https://encore.dev/docs/guides/axum-object-storage) |
+| Django | [Manage notes with the Django ORM and admin](services/python-django) | [Use Django's migrations with Postgres](https://encore.dev/docs/py/primitives/databases#using-django) |
+| Flask | [Save notes from async views](services/python-flask) | [Serve a WSGI app with an ASGI adapter](https://encore.dev/docs/frameworks) |
+| Starlette | [Queue a CSV export and download it when ready](services/python-starlette) | [Add a Pub/Sub subscriber in Python](https://encore.dev/docs/py/primitives/pubsub) |
+| Axum (Rust) | [Store todos in Postgres](services/rust-axum) or [save receipts in a private bucket](services/rust-axum-object-storage) | [Add S3 or Cloud Storage to an Axum API](https://encore.dev/docs/guides/axum-object-storage) |
 
-With the Encore CLI v2, Node.js 22.18+ and npm, try both TypeScript services locally
+The [full catalog](#templates) also includes Fastify, Next.js, Directus and Prisma.
+
+With the Encore CLI v2, Node.js 22.18+ and npm, try Express and NestJS locally
 without a cloud account. Start outside any other Encore app.
 
 ```bash
@@ -146,10 +155,12 @@ The categories are the picker's tabs:
 | [`typescript-adonisjs`](services/typescript-adonisjs) | framework | AdonisJS API with Postgres and token authentication |
 | [`typescript-clerk`](services/typescript-clerk) | integration | Clerk Authentication |
 | [`typescript-directus`](services/typescript-directus) | framework | Directus blog with Postgres, Redis and object storage |
+| [`typescript-elysia`](services/typescript-elysia) | framework | ElysiaJS ticket API with Postgres |
 | [`typescript-express`](services/typescript-express) | framework | Express API with Postgres and Pub/Sub |
 | [`typescript-fastify`](services/typescript-fastify) | framework | Fastify REST API with Postgres |
 | [`typescript-file-upload`](services/typescript-file-upload) | demo | File Uploads |
 | [`typescript-hello-world`](services/typescript-hello-world) | demo | Hello World |
+| [`typescript-hono`](services/typescript-hono) | framework | Hono API with expiring Redis drafts |
 | [`typescript-nestjs`](services/typescript-nestjs) | framework | NestJS file uploads with a background job |
 | [`typescript-nextjs`](services/typescript-nextjs) | framework | Next.js app with Postgres |
 | [`typescript-prisma`](services/typescript-prisma) | framework | Prisma REST API |
@@ -182,13 +193,14 @@ The categories are the picker's tabs:
 | [`python-fastapi`](services/python-fastapi) | framework | FastAPI notes API with Postgres |
 | [`python-flask`](services/python-flask) | framework | Flask Notes API |
 | [`python-hello-world`](services/python-hello-world) | demo | Hello World |
+| [`python-starlette`](services/python-starlette) | framework | Starlette CSV exports with Pub/Sub |
 
 ### Rust
 
 | Template | Category | Description |
 | -- | -- | -- |
 | [`rust-axum`](services/rust-axum) | framework | Axum REST API with Postgres |
-| [`rust-axum-object-storage`](services/rust-axum-object-storage) | framework | Axum API with private object storage |
+| [`rust-axum-object-storage`](services/rust-axum-object-storage) | demo | Axum API with private object storage |
 | [`rust-hello-world`](services/rust-hello-world) | demo | Hello World |
 
 ## App templates

@@ -4,6 +4,21 @@ A Django project serving a JSON API for notes, built on the Django ORM, with the
 for browsing them. Encore provisions the Postgres database; Django's own migrations manage its
 schema.
 
+## Add the service
+
+If the CLI already generated this service, skip to [Try it locally](#try-it-locally).
+
+[Install the Encore CLI v2](https://encore.dev/docs/installation) and [uv](https://docs.astral.sh/uv/).
+If you don't have an Encore app yet, run `encore app init` in an empty directory.
+From the app root, add the service and start it.
+
+```bash
+encore service new notebook --template python-django
+encore run
+```
+
+Use the requests in `notebook/README.md` to try the API.
+
 ## Routes
 
 | Route | What it does |

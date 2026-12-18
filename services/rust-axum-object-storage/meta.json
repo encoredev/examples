@@ -3,7 +3,7 @@
   "title": "Axum API with private object storage",
   "description": "Save a paid order as a JSON receipt in a private bucket and read it back through a Rust Axum API. A conditional write protects the first receipt from accidental overwrites. Includes tests with isolated local buckets.",
   "lang": "rust",
-  "category": "framework",
+  "category": "demo",
   "framework": "axum",
   "tags": ["http", "json", "object-storage", "receipts"]
 }
