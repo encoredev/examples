@@ -33,6 +33,7 @@ Use the guides to adapt your own app or try the templates in a separate director
 | Express | [Record shipment events with Pub/Sub and Postgres](services/typescript-express) | [Deploy an Express TypeScript API to AWS](https://encore.dev/docs/guides/express-typescript-aws) |
 | NestJS | [Upload files to a private bucket and count words in the background](services/typescript-nestjs) | [Add file uploads and background jobs to NestJS](https://encore.dev/docs/guides/nestjs-file-uploads) |
 | FastAPI | [Store notes in Postgres](services/python-fastapi) or [process alerts from Pub/Sub](apps/uptime-monitor/notify/main.py) | [Add background jobs to FastAPI](https://encore.dev/docs/guides/fastapi-background-jobs) |
+| Axum (Rust) | [Save receipts in a private bucket](services/rust-axum-object-storage) or [store todos in Postgres](services/rust-axum) | [Add S3 or Cloud Storage to an Axum API](https://encore.dev/docs/guides/axum-object-storage) |
 
 With the Encore CLI v2, Node.js 22.18+ and npm, try both TypeScript services locally
 without a cloud account. Start outside any other Encore app.
@@ -187,6 +188,7 @@ The categories are the picker's tabs:
 | Template | Category | Description |
 | -- | -- | -- |
 | [`rust-axum`](services/rust-axum) | framework | Axum REST API with Postgres |
+| [`rust-axum-object-storage`](services/rust-axum-object-storage) | framework | Axum API with private object storage |
 | [`rust-hello-world`](services/rust-hello-world) | demo | Hello World |
 
 ## App templates
