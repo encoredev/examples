@@ -4,9 +4,26 @@ An Express 5 API that accepts shipment notifications from a warehouse. The POST
 route publishes a shipment ID to a Pub/Sub topic. A subscriber in the same service
 saves the ID and the time it was first recorded in Postgres.
 
+## Add the service
+
+If the CLI already generated this service, skip to [Try it locally](#try-it-locally).
+
+[Install the Encore CLI v2](https://encore.dev/docs/installation) and use Node.js
+22.18+ with npm. If you don't have an Encore app yet, run `encore app init` in
+an empty directory.
+
+From the app root, add the Express example as `warehouse`.
+
+```bash
+encore service new warehouse --template typescript-express
+```
+
+The CLI installs the npm dependencies. Open `warehouse/README.md` for the commands
+below with your service name filled in.
+
 ## Try it locally
 
-Use the Encore CLI v2, Node.js 22.18+ and npm. Test and start the service from the app root.
+Test and start the service from the app root.
 
 ```bash
 encore test --services {{name}}

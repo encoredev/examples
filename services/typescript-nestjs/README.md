@@ -4,9 +4,26 @@ A NestJS API that counts the words in an uploaded note. The controller stores th
 file in a private bucket and publishes its SHA-256 digest to Pub/Sub. A subscriber
 in the same service uses the digest to fetch the file and saves the count in Postgres.
 
+## Add the service
+
+If the CLI already generated this service, skip to [Try it locally](#try-it-locally).
+
+[Install the Encore CLI v2](https://encore.dev/docs/installation) and use Node.js
+22.18+ with npm. If you don't have an Encore app yet, run `encore app init` in
+an empty directory.
+
+From the app root, add the NestJS example as `packing`.
+
+```bash
+encore service new packing --template typescript-nestjs
+```
+
+The CLI installs the npm dependencies. Open `packing/README.md` for the commands
+below with your service name filled in.
+
 ## Try it locally
 
-Use the Encore CLI v2, Node.js 22.18+ and npm. Test and start the service from the app root.
+Test and start the service from the app root.
 
 ```bash
 encore test --services {{name}}
