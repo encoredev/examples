@@ -8,7 +8,8 @@
   },
   "dependencies": {
     "@encore.dev/sdk": "{{sdk_version}}",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "helmet": "^9.0.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

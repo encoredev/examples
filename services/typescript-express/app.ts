@@ -1,6 +1,7 @@
 import { Subscription, Topic } from "@encore.dev/sdk/pubsub";
 import { Database } from "@encore.dev/sdk/storage/postgres";
 import express from "express";
+import helmet from "helmet";
 
 const db = new Database("{{ident}}", { migrations: "./migrations" });
 export const shipped = new Topic<{ id: string }>("{{kebab}}-shipped", {
@@ -18,6 +19,7 @@ export const recordShipment = new Subscription(shipped, "{{kebab}}-record-shipme
 });
 
 export const app = express();
+app.use(helmet());
 
 app.param("id", (_req, res, next, id: string) => {
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) {

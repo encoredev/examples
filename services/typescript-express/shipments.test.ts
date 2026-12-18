@@ -23,6 +23,8 @@ test("a repeated notification preserves the first shipment record", async (t) =>
   assert.equal(await deliver(recordShipment), 1);
   const response = await fetch(url);
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.has("x-powered-by"), false);
   const first = await response.json();
   assert.equal(first.id, "order-1001");
   assert.ok(first.recorded_at);
@@ -35,6 +37,8 @@ test("a repeated notification preserves the first shipment record", async (t) =>
 
 test("an invalid shipment ID publishes nothing", async (t) => {
   const url = (await startAPI(t)) + "/bad%20id";
-  assert.equal((await fetch(url, { method: "POST" })).status, 400);
+  const response = await fetch(url, { method: "POST" });
+  assert.equal(response.status, 400);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(published(shipped).length, 0);
 });
