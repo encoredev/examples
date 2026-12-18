@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema.json",
+  "title": "NestJS file uploads with a background job",
+  "description": "Upload a text file through a NestJS controller on Node.js and store it in a private bucket. A Pub/Sub subscriber counts the words and saves the result in Postgres. Includes tests for uploads and background processing.",
+  "lang": "typescript",
+  "category": "framework",
+  "framework": "nestjs",
+  "tags": ["http", "nodejs", "uploads", "object-storage", "pubsub", "postgres", "background-jobs"]
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema.json",
+  "title": "Express API with Postgres and Pub/Sub",
+  "description": "Accept shipment notifications in an Express 5 API on Node.js. Publish an event, save it to Postgres in a background subscriber, and look up the shipment by ID. Includes tests for duplicate notifications.",
+  "lang": "typescript",
+  "category": "framework",
+  "framework": "express",
+  "tags": ["http", "nodejs", "postgres", "pubsub", "background-jobs"]
+}
