@@ -1,0 +1,12 @@
+[project]
+name = "{{kebab}}-service"
+version = "0.1.0"
+description = "A Starlette API for background CSV exports"
+requires-python = ">=3.14"
+dependencies = [
+    "encore-dev=={{sdk_version}}",
+    "starlette>=1.10,<2",
+]
+
+[dependency-groups]
+dev = ["httpx2>=2", "pytest>=9.2"]

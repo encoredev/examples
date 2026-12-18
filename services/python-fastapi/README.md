@@ -3,6 +3,21 @@
 A REST API for notes, built on [FastAPI](https://fastapi.tiangolo.com/). Notes are kept in a
 Postgres database that Encore provisions; requests and responses are validated with Pydantic.
 
+## Add the service
+
+If the CLI already generated this service, skip to [Try it locally](#try-it-locally).
+
+[Install the Encore CLI v2](https://encore.dev/docs/installation) and [uv](https://docs.astral.sh/uv/).
+If you don't have an Encore app yet, run `encore app init` in an empty directory.
+From the app root, add the service and start it.
+
+```bash
+encore service new notes --template python-fastapi
+encore run
+```
+
+Use the requests in `notes/README.md` to try the API.
+
 ## Routes
 
 | Route | What it does |
@@ -48,3 +63,9 @@ curl -s -X DELETE {{name}}.localhost:4000/{{name}}/notes/1
 ```
 
 Or open `http://{{name}}.localhost:4000/{{name}}/docs` to try the routes in the browser.
+
+## Background jobs
+
+To queue work from an existing route, see [Add background jobs to FastAPI](https://encore.dev/docs/guides/fastapi-background-jobs).
+For a complete app, the [uptime monitor](https://github.com/encoredev/examples/tree/cloud-sdk/apps/uptime-monitor)
+uses a FastAPI service to consume Pub/Sub events from a Go service and store alerts in Postgres.

@@ -4,9 +4,24 @@ An [AdonisJS](https://adonisjs.com) API, based on the official API starter kit: 
 token authentication on Lucid models. Encore provisions the Postgres database; Lucid's own
 migrations manage its schema.
 
+## Add the service
+
+If the CLI already generated this service, skip to [Try it locally](#try-it-locally).
+
+[Install the Encore CLI v2](https://encore.dev/docs/installation) and Node.js 24+ with npm.
+If you don't have an Encore app yet, run `encore app init` in an empty directory.
+From the app root, add the service and start it.
+
+```bash
+encore service new accounts --template typescript-adonisjs
+encore run
+```
+
+Use the requests in `accounts/README.md` to try the API.
+
 ## Routes
 
-The routes are mounted under `/{{name}}`, the path the service is reached at through a gateway.
+The routes are mounted under `/{{name}}`. The template doesn't expose them through a gateway.
 
 | Route | What it does |
 | --- | --- |

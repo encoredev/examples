@@ -4,6 +4,21 @@ A JSON REST API for todo items, built on [Axum](https://github.com/tokio-rs/axum
 stored in a Postgres database. A starting point for a CRUD service in Rust: replace the
 `todos` table and its handlers in `src/main.rs` with your own resource.
 
+## Add the service
+
+If the CLI already generated this service, skip to [Try it locally](#try-it-locally).
+
+[Install the Encore CLI v2](https://encore.dev/docs/installation) and stable Rust
+with Cargo. If you don't have an Encore app yet, run `encore app init` in an empty
+directory. From the app root, add the example and start it.
+
+```bash
+encore service new tasks --template rust-axum
+encore run
+```
+
+Use the requests in `tasks/README.md` to try the API.
+
 ## Routes
 
 | Route | What it does |

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://encore.dev/schemas/service.schema.json",
+  "name": "{{name}}",
+  "lang": "python",
+  "dev": { "cmd": ["uv", "run", "main.py"] },
+  "api": {
+    "specs": [{ "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }]
+  }
+}
