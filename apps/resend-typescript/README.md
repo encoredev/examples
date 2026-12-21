@@ -48,9 +48,27 @@ From the app root, run the following command. Tests use a fake mailer and never 
 cd email && npm run typecheck && npm test
 ```
 
-## Deploy to your own cloud
+## Add email to an existing API
 
-Keep your [existing framework](https://encore.dev/docs/frameworks) and infrastructure if you add this example to an app. Expose a send route publicly only after adding authentication, authorization and rate limits.
+The Encore Cloud SDK works with [your existing API framework](https://encore.dev/docs/frameworks).
+In Express, register the [send handler](email/server.ts) on your existing app and
+replace `app.listen(...)` with `await run(app)` from `@encore.dev/sdk`. Your routes
+and middleware stay in place. If you also add the topic and subscription from this
+example, `run(app)` starts the subscriber for you.
+
+Keep both send routes private. If you expose either route, add authentication,
+authorization and rate limits first.
+
+## Deploy to AWS or Google Cloud
+
+The Encore Platform sets up the compute, networking and permissions for the email
+service in your own cloud account. For queued delivery, it also provisions the
+`emails` topic and `send-email` subscription using Amazon SNS and SQS on AWS or
+Pub/Sub on Google Cloud. You don't need to write Terraform for these resources.
+
+If Terraform already manages your API and database, you can
+[deploy the email service alongside them](https://encore.dev/docs/platform/migration/from-iac)
+and continue managing both with Terraform. You don't need to import either into Encore.
 
 1. From the app root, run `encore auth login`, then `encore platform link` if the app is unlinked.
 2. Connect your [AWS account](https://encore.dev/docs/platform/deploy/aws) or [Google Cloud project](https://encore.dev/docs/platform/deploy/gcp). Create an environment named `email-test` and choose a deployment branch. A paid Encore plan and cloud provider charges apply.

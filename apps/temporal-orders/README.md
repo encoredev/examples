@@ -102,11 +102,25 @@ npm --prefix temporal test
 With both servers running on the default ports, `npm --prefix temporal run smoke`
 submits two local orders and checks the success and refund paths.
 
-## Deploy a private demo
+## Start a Workflow from your existing API
 
-If you already have an API, you can keep your router and add the Worker
-alongside your existing infrastructure. The [Encore framework guide](https://encore.dev/docs/frameworks)
-covers starting an existing app with `run(app)`.
+The Encore Cloud SDK works with [your existing API framework](https://encore.dev/docs/frameworks).
+This example uses Express, but you can call the [Temporal Client](temporal/index.ts)
+from your own order handler and keep your routing, authentication and validation.
+In Express, replace `app.listen(...)` with `await run(app)` to start the server
+with Encore. The Worker runs in a separate process.
+
+## Deploy a private demo to AWS or Google Cloud
+
+The Encore Platform provisions compute for the API, Worker and orders service
+in your AWS account or Google Cloud project. It also creates the Postgres database
+declared in [`orders/index.ts`](orders/index.ts), for example on Amazon RDS or
+Cloud SQL. You supply the Temporal Service that coordinates the Workflows.
+
+If you already run a storefront, you can
+[deploy the order processing services alongside it](https://encore.dev/docs/platform/migration/from-iac).
+Your storefront and inventory database can stay under Terraform management.
+Encore provisions a separate database for orders.
 
 For this template, create a dedicated [Temporal Cloud namespace](https://docs.temporal.io/cloud)
 and a service account API key with access to it. Each deployment should have

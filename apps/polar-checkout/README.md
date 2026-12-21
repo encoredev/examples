@@ -83,11 +83,14 @@ npm --prefix payments test
 
 ## Add Polar to your own app
 
-Keep your [framework](https://encore.dev/docs/frameworks) and existing infrastructure.
-For Express, copy the routes from [app.ts](payments/app.ts) and the secret declarations
-from [server.ts](payments/server.ts). Mount the webhook handler before any JSON parser
-to preserve the signed bytes. Replace `app.listen(...)` with `await run(app)` and
-adapt the [gateway routes](payments/encore.service.json) to your service.
+The Encore Cloud SDK works with [your existing API framework](https://encore.dev/docs/frameworks).
+If you already use Polar, you can reuse your checkout logic and webhook handlers.
+In Express, replace `app.listen(...)` with `await run(app)` from `@encore.dev/sdk`
+and expose your existing paths in the [gateway configuration](payments/encore.service.json).
+
+If you're adding Polar to an Express app, reuse the [checkout and webhook logic](payments/app.ts)
+and [secret declarations](payments/server.ts). Register the webhook handler before
+any JSON parser so Polar can verify the signature against the original request body.
 
 The sample only logs IDs. Anyone can visit `/confirmation`. Before granting access,
 associate the checkout with an authenticated customer, verify the purchased product
@@ -95,6 +98,17 @@ on the signed `order.paid` event and record fulfillment by order ID in durable s
 so [retries](https://polar.sh/docs/integrate/webhooks/delivery) cannot grant access twice.
 
 ## Deploy to AWS or Google Cloud
+
+The Encore Platform provisions the compute, networking and permissions for the
+payments service in your AWS account or Google Cloud project. It gives you a
+public HTTPS URL for Polar webhooks. You don't need to set up a server or load
+balancer yourself.
+
+If Terraform already manages your storefront and database, you can
+[deploy the payments service alongside them](https://encore.dev/docs/platform/migration/from-iac).
+Your existing infrastructure stays under Terraform management. If a webhook
+needs to update a private database, give the service network access and provide
+the connection details through a secret.
 
 Production checkouts charge real money. Finish the sandbox checks first.
 [Deploying to your own cloud](https://encore.dev/docs/platform/deploy/own-cloud)

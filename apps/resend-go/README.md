@@ -40,9 +40,26 @@ From the app root, run the following command. Tests use an in-memory HTTP transp
 cd email && go test ./...
 ```
 
-## Deploy to your own cloud
+## Add email to an existing Go API
 
-Keep your [existing framework](https://encore.dev/docs/frameworks) and infrastructure if you add this example to an app. Expose a send route publicly only after adding authentication, authorization and rate limits.
+The Encore Cloud SDK works with [your existing API framework](https://encore.dev/docs/frameworks).
+This example uses `net/http`, but you can use any router that implements `http.Handler`.
+Register the [send handler](email/main.go) on your router and pass it to
+`encore.Run(router)` in place of `http.ListenAndServe(...)`. Your existing routes
+and middleware stay in place.
+
+Keep the send route private. If you expose it, add authentication, authorization
+and rate limits first.
+
+## Deploy to AWS or Google Cloud
+
+The Encore Platform provisions the compute, networking and permissions to run
+the Go service in your AWS account or Google Cloud project. Resend handles email
+delivery. You don't need a queue or database for this example.
+
+If you manage an API and database with Terraform, you can
+[deploy the Go email service alongside them](https://encore.dev/docs/platform/migration/from-iac).
+You can keep managing both with Terraform without importing either into Encore.
 
 1. From the app root, run `encore auth login`, then `encore platform link` if the app is unlinked.
 2. Connect your [AWS account](https://encore.dev/docs/platform/deploy/aws) or [Google Cloud project](https://encore.dev/docs/platform/deploy/gcp). Create an environment named `email-test` and choose a deployment branch. A paid Encore plan and cloud provider charges apply.
