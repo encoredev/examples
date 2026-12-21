@@ -38,7 +38,7 @@ export class EncoreBucketDriver {
 
   async copy(src: string, dest: string) {
     const download = await files.download(src)
-    await files.uploadStream(dest, download.stream())
+    await files.uploadStream(dest, download.stream(), { contentType: download.contentType })
   }
 
   async move(src: string, dest: string) {
