@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema.json",
+  "title": "Polar checkout and signed webhooks",
+  "description": "Create a checkout for a Polar product, redirect the customer and verify signed payment events with Express. Test locally in the Polar sandbox.",
+  "langs": ["typescript"],
+  "tags": ["polar", "payments", "webhooks", "express"]
+}

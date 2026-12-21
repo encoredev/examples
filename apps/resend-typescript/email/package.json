@@ -1,0 +1,20 @@
+{
+  "name": "email",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test send.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@encore.dev/sdk": "{{sdk_version}}",
+    "express": "^5.2.1",
+    "helmet": "^9.0.0",
+    "resend": "^6.41.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3"
+  }
+}

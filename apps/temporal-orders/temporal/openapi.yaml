@@ -1,0 +1,102 @@
+openapi: 3.0.3
+info:
+  title: Temporal orders
+  version: "1.0"
+  description: Local requests need no credentials. Deployed requests require the demo bearer token.
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      summary: Wait for an order to complete or be refunded
+      requestBody:
+        $ref: "#/components/requestBodies/Order"
+      responses:
+        "200":
+          description: The Workflow finished. Check status for the order outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+        "400": { description: Invalid order }
+        "401": { description: Missing or invalid demo token }
+  /orders/async:
+    post:
+      operationId: submitOrder
+      summary: Start an order and return its Workflow ID
+      requestBody:
+        $ref: "#/components/requestBodies/Order"
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workflowId, orderId]
+                properties:
+                  workflowId: { type: string, example: order_6fc8d24d-03c3-49db-a891-64441b419370 }
+                  orderId: { type: string, example: order_6fc8d24d-03c3-49db-a891-64441b419370 }
+        "400": { description: Invalid order }
+        "401": { description: Missing or invalid demo token }
+  /orders/{workflowId}:
+    get:
+      operationId: getOrderStatus
+      summary: Inspect execution status and the result of a finished Workflow
+      parameters:
+        - name: workflowId
+          in: path
+          required: true
+          schema: { type: string }
+          example: order_6fc8d24d-03c3-49db-a891-64441b419370
+      responses:
+        "200":
+          description: Temporal execution
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workflowId, status]
+                properties:
+                  workflowId: { type: string }
+                  status: { type: string, example: COMPLETED }
+                  result:
+                    $ref: "#/components/schemas/Result"
+        "401": { description: Missing or invalid demo token }
+        "404": { description: Workflow not found }
+components:
+  requestBodies:
+    Order:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [userId, items, totalAmount]
+            properties:
+              userId: { type: string, minLength: 1, maxLength: 100, example: user_123 }
+              items:
+                type: array
+                minItems: 1
+                maxItems: 100
+                items:
+                  type: object
+                  required: [productId, quantity]
+                  properties:
+                    productId:
+                      type: string
+                      minLength: 1
+                      maxLength: 100
+                      example: prod_1
+                      description: Use fail-shipping to exercise the refund path.
+                    quantity: { type: integer, minimum: 1, example: 2 }
+              totalAmount: { type: number, minimum: 0, exclusiveMinimum: true, example: 49.99 }
+  schemas:
+    Result:
+      type: object
+      required: [orderId, status, paymentId]
+      properties:
+        orderId: { type: string }
+        status: { type: string, enum: [completed, failed] }
+        paymentId: { type: string }
+        trackingId: { type: string }
+        error: { type: string }

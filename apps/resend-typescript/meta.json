@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema.json",
+  "title": "Resend test email with Express and Pub/Sub",
+  "description": "Send a fixed message to Resend’s test address from a private Express route or queue it for background delivery with a stable retry key.",
+  "langs": ["typescript"],
+  "tags": ["resend", "email", "express", "secrets", "pubsub"]
+}

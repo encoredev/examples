@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info: { title: Private order store, version: "1.0" }
+paths:
+  /orders:
+    post:
+      operationId: persistOrder
+      summary: Record an order once, including on Activity retries
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId, userId, items, totalAmount]
+              properties:
+                orderId: { type: string, example: order_6fc8d24d-03c3-49db-a891-64441b419370 }
+                userId: { type: string, example: user_123 }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [productId, quantity]
+                    properties:
+                      productId: { type: string, example: prod_1 }
+                      quantity: { type: integer, example: 2 }
+                totalAmount: { type: number, example: 49.99 }
+      responses:
+        "204": { description: Saved or already present }
+        "400": { description: Invalid order }
+  /orders/{id}/status:
+    post:
+      operationId: updateStatus
+      summary: Record the final order state
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          example: order_6fc8d24d-03c3-49db-a891-64441b419370
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, paymentId]
+              properties:
+                status: { type: string, enum: [completed, refunded], example: completed }
+                paymentId: { type: string, example: payment_1 }
+      responses:
+        "204": { description: State recorded }
+        "400": { description: Invalid state }
+        "409": { description: Missing order or conflicting state }
