@@ -45,6 +45,8 @@ if (!local) {
   env.CACHE_ENABLED ||= 'true'
   env.CACHE_STORE ||= 'redis'
   env.CACHE_AUTO_PURGE ||= 'true'
+  // Scheduled Flows run once across all instances, not once per instance.
+  env.SYNCHRONIZATION_STORE ||= 'redis'
 }
 
 // Encore passes the address to listen on as ENCORE_LISTEN_ADDR (host:port).
@@ -59,7 +61,7 @@ env.PUBLIC_URL ||= prefix
 env.SECRET ||= directusSecret() || (local ? 'local-development-only-secret-0123456789' : '')
 env.ADMIN_EMAIL ||= 'admin@example.com'
 env.ADMIN_PASSWORD ||= adminPassword() || (local ? 'directus' : '')
-env.STORAGE_LOCATIONS = 'encore'
+env.STORAGE_LOCATIONS ||= 'encore'
 
 // Whether Directus is about to be installed on an empty database.
 const installed = await db.queryRow`SELECT to_regclass('directus_collections') IS NOT NULL AS installed`
@@ -104,5 +106,7 @@ http.createServer = ((handler: http.RequestListener) =>
   )) as typeof http.createServer
 syncBuiltinESMExports()
 
-const { startServer } = await import('@directus/api/server')
-await startServer()
+// Start the API the way the `directus start` command does, in this process so
+// the storage location and the server wrapper above apply.
+process.argv.splice(2, Infinity, 'start')
+await import('@directus/api/cli/run.js')

@@ -75,9 +75,10 @@ encore secret set --service {{name}} --type production DirectusAdminPassword
 
 ## Notes
 
-- Directus reads any other [configuration variable](https://directus.com/docs/configuration/general)
-  from the environment, such as email settings, and values you set take
-  precedence over the ones `server.ts` sets.
+- The database, Redis and the listen address always come from Encore. The other
+  variables `server.ts` sets are defaults you can override, and Directus reads
+  any other [configuration variable](https://directus.com/docs/configuration/general)
+  from the environment, such as email settings.
 - Change the admin's email address in the Studio after the first deploy: the
   address is only used to create the user.
 - Directus loads its migrations and the Studio from `node_modules`, so
