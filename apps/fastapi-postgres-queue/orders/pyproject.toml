@@ -1,0 +1,12 @@
+[project]
+name = "orders-service"
+version = "0.1.0"
+description = "Process receipt requests in the background with FastAPI and Postgres"
+requires-python = ">=3.14"
+dependencies = [
+    "encore-dev=={{sdk_version}}",
+    "fastapi>=0.165",
+]
+
+[dependency-groups]
+dev = ["httpx2>=2", "pytest>=9.2"]

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://encore.dev/schemas/service.schema.json",
+  "name": "orders",
+  "lang": "python",
+  "dev": { "cmd": ["uv", "run", "main.py"] },
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/orders/{order_id}/receipt" }]
+  }
+}

@@ -1,0 +1,42 @@
+openapi: 3.0.3
+info: { title: Orders, version: "1.0" }
+paths:
+  /orders/{order_id}/receipt:
+    parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
+        example: 1001
+    post:
+      operationId: requestReceipt
+      summary: Queue a receipt for a paid order
+      responses:
+        "202":
+          description: The broker accepted the job
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message_id]
+                properties:
+                  message_id: { type: string, example: "msg-123" }
+        "404": { description: Paid order not found }
+        "422": { description: Invalid order ID }
+    get:
+      operationId: getReceipt
+      summary: Read the receipt after the subscriber saves it
+      responses:
+        "200":
+          description: Saved receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order_id, paid_cents, created_at]
+                properties:
+                  order_id: { type: integer, example: 1001 }
+                  paid_cents: { type: integer, example: 2499 }
+                  created_at: { type: string, format: date-time, example: "2026-01-01T12:00:00Z" }
+        "404": { description: No receipt has been saved for this order }
+        "422": { description: Invalid order ID }

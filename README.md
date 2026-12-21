@@ -36,7 +36,7 @@ infrastructure to routes you already have.
 | AdonisJS | [Sign up users and issue access tokens](services/typescript-adonisjs) | [Connect Lucid to Postgres and keep your migrations](services/typescript-adonisjs/config/database.ts) |
 | Hono | [Keep short-lived drafts in Redis](services/typescript-hono) | [Serve a Hono app on Node.js](https://encore.dev/docs/frameworks) |
 | ElysiaJS | [Claim tickets without overselling on Bun](services/typescript-elysia) | [Pass a Fetch handler to Encore](services/typescript-elysia/server.ts) |
-| FastAPI | [Store notes in Postgres](services/python-fastapi) or [process alerts from Pub/Sub](apps/uptime-monitor/notify/main.py) | [Add background jobs to FastAPI](https://encore.dev/docs/guides/fastapi-background-jobs) |
+| FastAPI | [Store notes in Postgres](services/python-fastapi) or [queue a receipt and save it in Postgres](apps/fastapi-postgres-queue) | [Add background jobs to FastAPI](https://encore.dev/docs/guides/fastapi-background-jobs) |
 | Django | [Manage notes with the Django ORM and admin](services/python-django) | [Use Django's migrations with Postgres](https://encore.dev/docs/py/primitives/databases#using-django) |
 | Flask | [Save notes from async views](services/python-flask) | [Serve a WSGI app with an ASGI adapter](https://encore.dev/docs/frameworks) |
 | Starlette | [Queue a CSV export and download it when ready](services/python-starlette) | [Add a Pub/Sub subscriber in Python](https://encore.dev/docs/py/primitives/pubsub) |
@@ -210,6 +210,7 @@ empty app:
 
 | Template | Languages | Description |
 | -- | -- | -- |
+| [`fastapi-postgres-queue`](apps/fastapi-postgres-queue) | Python | FastAPI with Postgres and background jobs |
 | [`hello-world-go`](apps/hello-world-go) | Go | Hello World |
 | [`hello-world-python`](apps/hello-world-python) | Python | Hello World |
 | [`hello-world-rust`](apps/hello-world-rust) | Rust | Hello World |
