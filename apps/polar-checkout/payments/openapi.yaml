@@ -1,0 +1,59 @@
+openapi: 3.0.3
+info:
+  title: Polar payments
+  version: "1.0"
+paths:
+  /checkout:
+    get:
+      operationId: createCheckout
+      summary: Redirect to a Polar checkout for the configured product
+      responses:
+        "302":
+          description: Continue to the checkout in a browser
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+        "502":
+          description: Polar could not create the checkout
+        "503":
+          description: Checkout settings are missing or invalid
+  /confirmation:
+    get:
+      operationId: showConfirmation
+      summary: Show the customer a confirmation page
+      responses:
+        "200":
+          description: Visiting this page does not grant access
+          content:
+            text/plain:
+              schema: { type: string, example: "Thanks. You can close this tab." }
+  /webhooks/polar:
+    post:
+      operationId: receivePolarWebhook
+      summary: Verify a signed Polar webhook and log the order or customer ID
+      description: Use the Polar CLI for a signed request. The placeholder signature below fails verification.
+      parameters:
+        - { name: webhook-id, in: header, required: true, schema: { type: string }, example: "msg_123" }
+        - { name: webhook-timestamp, in: header, required: true, schema: { type: string }, example: "1790000000" }
+        - { name: webhook-signature, in: header, required: true, schema: { type: string }, example: "v1,placeholder" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type: { type: string, example: "order.paid" }
+                data:
+                  type: object
+                  properties:
+                    id: { type: string, example: "order_123" }
+      responses:
+        "202":
+          description: Signed delivery accepted
+        "400":
+          description: Expected a JSON webhook
+        "403":
+          description: Missing, expired or invalid signature
+        "503":
+          description: Webhook signing secret is missing

@@ -216,6 +216,10 @@ empty app:
 | [`hello-world-rust`](apps/hello-world-rust) | Rust | Hello World |
 | [`hello-world-typescript`](apps/hello-world-typescript) | TypeScript | Hello World |
 | [`nextjs-postgres`](apps/nextjs-postgres) | TypeScript | Next.js with Postgres |
+| [`polar-checkout`](apps/polar-checkout) | TypeScript | Polar checkout and signed webhooks with Express |
+| [`resend-go`](apps/resend-go) | Go | Send a test email with Resend and `net/http` |
+| [`resend-typescript`](apps/resend-typescript) | TypeScript | Send email with Resend, Express and Pub/Sub |
+| [`temporal-orders`](apps/temporal-orders) | TypeScript | Process orders and retry shipments with Temporal and Postgres |
 | [`uptime-monitor`](apps/uptime-monitor) | TypeScript, Go, Python | Uptime Monitor |
 
 [`apps/README.md`](apps/README.md) describes how to write one.

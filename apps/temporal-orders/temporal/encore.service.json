@@ -1,0 +1,22 @@
+{
+  "$schema": "https://encore.dev/schemas/service.schema.json",
+  "name": "temporal",
+  "lang": "typescript",
+  "entry": "index.ts",
+  "build": { "script": "build" },
+  "start": ["node", "index.js"],
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [
+      { "gateway": "api", "path": "/orders" },
+      { "gateway": "api", "path": "/orders/{*rest}" }
+    ]
+  },
+  "workers": {
+    "temporal": {
+      "entry": "worker.ts",
+      "start": ["node", "worker.js"],
+      "shutdown_timeout": "1m"
+    }
+  }
+}

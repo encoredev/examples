@@ -1,0 +1,10 @@
+{
+  "$schema": "https://encore.dev/schemas/service.schema.json",
+  "name": "email",
+  "lang": "typescript",
+  "entry": "server.ts",
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [{ "gateway": "api", "path": "/health" }]
+  }
+}

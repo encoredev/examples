@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema.json",
+  "title": "Order processing with Temporal and Express",
+  "description": "Submit orders, watch Temporal retry shipping and issue a simulated refund, and inspect the results in Postgres. Run a local Temporal dev server alongside Encore.",
+  "langs": ["typescript"],
+  "tags": ["temporal", "express", "postgres", "workflows"]
+}

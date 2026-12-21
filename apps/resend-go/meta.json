@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema.json",
+  "title": "Resend test email with Go",
+  "description": "Send a fixed message to Resend’s test address from a private net/http handler and check the returned email ID.",
+  "langs": ["go"],
+  "tags": ["resend", "email", "secrets", "http"]
+}

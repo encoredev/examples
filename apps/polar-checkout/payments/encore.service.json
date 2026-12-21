@@ -1,0 +1,14 @@
+{
+  "$schema": "https://encore.dev/schemas/service.schema.json",
+  "name": "payments",
+  "lang": "typescript",
+  "entry": "server.ts",
+  "api": {
+    "specs": [{ "type": "openapi", "spec": "openapi.yaml" }],
+    "expose": [
+      { "gateway": "api", "path": "/checkout" },
+      { "gateway": "api", "path": "/confirmation" },
+      { "gateway": "api", "path": "/webhooks/polar" }
+    ]
+  }
+}

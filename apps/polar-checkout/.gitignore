@@ -1,0 +1,6 @@
+node_modules/
+dist/
+secrets.user.toml
+secrets.test.user.toml
+.env
+.env.local

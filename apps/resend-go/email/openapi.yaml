@@ -1,0 +1,32 @@
+openapi: 3.0.3
+info:
+  title: Resend test email with Go
+  version: "1.0"
+paths:
+  /health:
+    get:
+      operationId: checkHealth
+      summary: Check the service without sending an email
+      responses:
+        "204":
+          description: The service is running
+  /send:
+    post:
+      operationId: sendTestEmail
+      summary: Send a fixed message to Resend's test address
+      responses:
+        "200":
+          description: Resend accepted the message
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id:
+                    type: string
+                    example: "b7b17b3d-1a25-4495-91ae-7c68422503aa"
+        "502":
+          description: The email request failed
+        "503":
+          description: Set email.ResendAPIKey and restart the service
