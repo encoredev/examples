@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema.json",
+  "title": "FastAPI with Postgres and background jobs",
+  "description": "Queue a receipt for a paid order. A Python subscriber saves it in Postgres, even if the same job arrives twice.",
+  "langs": ["python"],
+  "tags": ["fastapi", "postgres", "pubsub", "background-jobs"]
+}

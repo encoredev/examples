@@ -67,5 +67,6 @@ Or open `http://{{name}}.localhost:4000/{{name}}/docs` to try the routes in the 
 ## Background jobs
 
 To queue work from an existing route, see [Add background jobs to FastAPI](https://encore.dev/docs/guides/fastapi-background-jobs).
-For a complete app, the [uptime monitor](https://github.com/encoredev/examples/tree/cloud-sdk/apps/uptime-monitor)
+For a Python-only app, [queue a receipt and save it in Postgres](https://github.com/encoredev/examples/tree/cloud-sdk/apps/fastapi-postgres-queue).
+The [uptime monitor](https://github.com/encoredev/examples/tree/cloud-sdk/apps/uptime-monitor)
 uses a FastAPI service to consume Pub/Sub events from a Go service and store alerts in Postgres.
