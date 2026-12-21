@@ -15,7 +15,8 @@
     "@temporalio/common": "1.28.0",
     "@temporalio/worker": "1.28.0",
     "@temporalio/workflow": "1.28.0",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "helmet": "^9.0.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

@@ -12,6 +12,17 @@ const settings = {
   mode: "",
 };
 
+test("security headers cover successful responses and errors", async () => {
+  const app = createApp({ ...settings, webhookSecret: "" });
+  for (const path of ["/confirmation", "/checkout"]) {
+    const { headers } = await inject(app, path);
+    assert.equal(headers["x-powered-by"], undefined);
+    assert.equal(headers["x-content-type-options"], "nosniff");
+    assert.match(String(headers["content-security-policy"]), /frame-ancestors 'self'/);
+    assert.match(String(headers["strict-transport-security"]), /max-age=[1-9]/);
+  }
+});
+
 test("the app can start before credentials are configured", async () => {
   const app = createApp({ ...settings, webhookSecret: "", accessToken: "" });
   assert.equal((await inject(app, "/confirmation")).statusCode, 200);

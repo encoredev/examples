@@ -5,6 +5,7 @@ import { onShutdown } from "@encore.dev/sdk/shutdown";
 import { Client, Connection } from "@temporalio/client";
 import { WorkflowNotFoundError } from "@temporalio/common";
 import express from "express";
+import helmet from "helmet";
 import { local, namespaceName, options, taskQueue } from "./connection.ts";
 import { parseOrder } from "./order.ts";
 import type { orderProcessingWorkflow } from "./workflows.ts";
@@ -12,6 +13,7 @@ import type { orderProcessingWorkflow } from "./workflows.ts";
 /** Generate a random bearer token to protect the deployed demo API. */
 const token = secret("OrderApiToken");
 const app = express();
+app.use(helmet());
 if (!local) {
   const expected = token();
   app.use((req, res, next) => {

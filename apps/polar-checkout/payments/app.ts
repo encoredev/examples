@@ -1,5 +1,6 @@
 import { createPolar, webhooks } from "@polar-sh/sdk/2026-10";
 import express from "express";
+import helmet from "helmet";
 
 interface PaymentSettings {
   accessToken: string;
@@ -11,6 +12,7 @@ interface PaymentSettings {
 
 export function createApp(settings: PaymentSettings) {
   const app = express();
+  app.use(helmet());
   const { accessToken, productId, webhookSecret, successURL } = settings;
   const environment = settings.mode || "sandbox";
 

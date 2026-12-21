@@ -3,6 +3,7 @@ import { run } from "@encore.dev/sdk";
 import { secret } from "@encore.dev/sdk/config";
 import { Subscription, Topic } from "@encore.dev/sdk/pubsub";
 import express from "express";
+import helmet from "helmet";
 import { Resend } from "resend";
 import { sendTestEmail } from "./send.ts";
 
@@ -26,6 +27,7 @@ new Subscription(emails, "send-email", {
 });
 
 const app = express();
+app.use(helmet());
 app.get("/health", (_req, res) => {
   res.sendStatus(204);
 });

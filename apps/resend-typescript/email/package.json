@@ -9,6 +9,7 @@
   "dependencies": {
     "@encore.dev/sdk": "{{sdk_version}}",
     "express": "^5.2.1",
+    "helmet": "^9.0.0",
     "resend": "^6.41.0"
   },
   "devDependencies": {

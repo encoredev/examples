@@ -16,6 +16,8 @@ async function submit(path, productId, expected) {
     signal: AbortSignal.timeout(60000),
   });
   assert.equal(response.status, expected);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.has("x-powered-by"), false);
   return response.json();
 }
 

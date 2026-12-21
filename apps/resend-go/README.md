@@ -4,7 +4,7 @@ Send a test email with Go’s `net/http` router and the [Resend Go SDK](https://
 
 ## Run locally
 
-Install the [Encore CLI v2](https://encore.dev/docs/installation) and Go 1.27.4 or newer. Create the app from a directory outside any existing Encore app. If you already generated this project, run only `encore run` from the app root.
+Install the [Encore CLI v2](https://encore.dev/docs/installation) and Go 1.27.5 or newer. Create the app from a directory outside any existing Encore app. If you already generated this project, run only `encore run` from the app root.
 
 ```bash
 encore app new mail-demo --template resend-go

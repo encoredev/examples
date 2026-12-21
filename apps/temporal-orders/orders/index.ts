@@ -1,9 +1,11 @@
 import { run } from "@encore.dev/sdk";
 import { Database } from "@encore.dev/sdk/storage/postgres";
 import express from "express";
+import helmet from "helmet";
 
 const db = new Database("orders", { migrations: "./migrations" });
 const app = express();
+app.use(helmet());
 app.use(express.json({ limit: "64kb" }));
 
 // Activity retries can repeat a write after the database has committed it.
