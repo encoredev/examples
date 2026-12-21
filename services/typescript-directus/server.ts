@@ -61,7 +61,7 @@ env.PUBLIC_URL ||= prefix
 env.SECRET ||= directusSecret() || (local ? 'local-development-only-secret-0123456789' : '')
 env.ADMIN_EMAIL ||= 'admin@example.com'
 env.ADMIN_PASSWORD ||= adminPassword() || (local ? 'directus' : '')
-env.STORAGE_LOCATIONS ||= 'encore'
+env.STORAGE_LOCATIONS = 'encore'
 
 // Whether Directus is about to be installed on an empty database.
 const installed = await db.queryRow`SELECT to_regclass('directus_collections') IS NOT NULL AS installed`

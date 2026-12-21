@@ -75,7 +75,7 @@ encore secret set --service {{name}} --type production DirectusAdminPassword
 
 ## Notes
 
-- The database, Redis and the listen address always come from Encore. The other
+- The database, Redis, file storage and the listen address always come from Encore. The other
   variables `server.ts` sets are defaults you can override, and Directus reads
   any other [configuration variable](https://directus.com/docs/configuration/general)
   from the environment, such as email settings.
