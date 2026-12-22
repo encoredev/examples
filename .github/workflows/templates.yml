@@ -48,7 +48,8 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         if: contains(matrix.langs, 'go')
         with:
-          go-version: '1.27.x'
+          # A cached 1.27.x can be older than the minimum in apps/resend-go.
+          go-version: '1.27.5'
           cache: false
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4
         if: contains(matrix.langs, 'python')
@@ -92,7 +93,14 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: '0'
           npm_config_audit: 'false'
           npm_config_fund: 'false'
+          # app new creates a local initial commit in each temporary app.
+          GIT_AUTHOR_NAME: Template smoke tests
+          GIT_AUTHOR_EMAIL: smoke@example.invalid
+          GIT_COMMITTER_NAME: Template smoke tests
+          GIT_COMMITTER_EMAIL: smoke@example.invalid
         run: |
+          # Keep the daemon's working directory alive after the first app is removed.
+          encore daemon
           read -ra templates <<< "$TEMPLATES"
           python3 .github/smoke.py "${templates[@]}"
 
