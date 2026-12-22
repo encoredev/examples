@@ -1,0 +1,115 @@
+name: Template smoke tests
+
+on:
+  pull_request:
+    branches: [cloud-sdk]
+  schedule:
+    # Reinstall even when no templates changed, to catch dependency drift.
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.catalog.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4
+        with:
+          enable-cache: false
+      - name: Validate metadata and select templates
+        id: catalog
+        run: |
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then args+=(--pull-request); fi
+          matrix=$(uv run --no-project --with jsonschema==4.25.1 python .github/catalog.py "${args[@]}")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: catalog
+    name: Smoke / ${{ matrix.group }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.catalog.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        if: contains(matrix.langs, 'go')
+        with:
+          # A cached 1.27.x can be older than the minimum in apps/resend-go.
+          go-version: '1.27.5'
+          cache: false
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4
+        if: contains(matrix.langs, 'python')
+        with:
+          enable-cache: false
+          python-version: '3.14'
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        if: contains(matrix.langs, 'rust')
+        with:
+          toolchain: stable
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: contains(matrix.langs, 'typescript')
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        if: contains(matrix.langs, 'typescript')
+        with:
+          bun-version: '1.4.4'
+      - name: Install Encore CLI
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o encore.tgz https://d2f391esomvqpi.cloudfront.net/v2/v2.0.6/encore-x86_64-unknown-linux-gnu.tar.gz
+          echo "024c1ecb79620bad77cfa4be5deaa94c67ee3052217bef5028052d9946a4f63a  encore.tgz" | sha256sum -c -
+          mkdir encore
+          tar xzf encore.tgz -C encore
+          echo "$RUNNER_TEMP/encore/bin" >> "$GITHUB_PATH"
+      - name: Install Temporal CLI
+        if: contains(matrix.templates, 'apps/temporal-orders')
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o temporal.tgz https://github.com/temporalio/cli/releases/download/v1.11.0/temporal_cli_1.11.0_linux_amd64.tar.gz
+          echo "aa4f18975ef08c367052549568e06f94038a6c3755c4581fa1556f5eb62fa24f  temporal.tgz" | sha256sum -c -
+          tar xzf temporal.tgz -C encore/bin temporal
+      - name: Scaffold, test and send local requests
+        env:
+          TEMPLATES: ${{ join(matrix.templates, ' ') }}
+          DISABLE_ENCORE_TELEMETRY: '1'
+          NEXT_TELEMETRY_DISABLED: '1'
+          CARGO_TARGET_DIR: ${{ runner.temp }}/target
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          npm_config_audit: 'false'
+          npm_config_fund: 'false'
+          # app new creates a local initial commit in each temporary app.
+          GIT_AUTHOR_NAME: Template smoke tests
+          GIT_AUTHOR_EMAIL: smoke@example.invalid
+          GIT_COMMITTER_NAME: Template smoke tests
+          GIT_COMMITTER_EMAIL: smoke@example.invalid
+        run: |
+          # Keep the daemon's working directory alive after the first app is removed.
+          encore daemon
+          read -ra templates <<< "$TEMPLATES"
+          python3 .github/smoke.py "${templates[@]}"
+
+  # A single check for branch protection, regardless of which groups ran.
+  verified:
+    name: Verify templates
+    if: always()
+    needs: [catalog, smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.catalog.result }}" = success && test "${{ needs.smoke.result }}" = success

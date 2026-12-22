@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/encoredev/examples/blob/main/services/schema.json",
+  "$id": "https://github.com/encoredev/examples/blob/cloud-sdk/services/schema.json",
   "title": "Encore service template metadata",
   "description": "The meta.json of a service template under services/. The template's id is the name of its directory.",
   "type": "object",
