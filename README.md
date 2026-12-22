@@ -242,6 +242,22 @@ before it is merged, point the CLI at your checkout:
 ENCORE_SERVICE_TEMPLATES_DIR=path/to/examples/services encore service new billing -t typescript-stripe
 ```
 
+For a new template, add a request and its expected response to
+[`.github/smoke.py`](.github/smoke.py). Run it from the repository root with the
+Encore CLI, Python 3, curl and the template's own tools installed:
+
+```sh
+python3 .github/smoke.py apps/hello-world-go services/typescript-express
+```
+
+The check creates a temporary app from your checkout, runs the template's tests
+and type checks, starts Encore, then checks the HTTP response. Use test data and
+keep the example runnable without third-party credentials. The Temporal example
+also needs the Temporal CLI and ports 4000 and 7233 available.
+
+CI validates the whole catalog on each pull request and runs the changed templates.
+Changes to shared files, the weekly run and manual runs exercise every template.
+
 ## License
 
 [MIT](LICENSE)
