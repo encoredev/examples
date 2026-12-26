@@ -171,6 +171,7 @@ The categories are the picker's tabs:
 | [`typescript-hono`](services/typescript-hono) | framework | Hono API with expiring Redis drafts |
 | [`typescript-nestjs`](services/typescript-nestjs) | framework | NestJS file uploads with a background job |
 | [`typescript-nextjs`](services/typescript-nextjs) | framework | Next.js app with Postgres |
+| [`typescript-primitive`](services/typescript-primitive) | integration | Estimate a background job against a project budget with Primitive |
 | [`typescript-prisma`](services/typescript-prisma) | framework | Prisma REST API |
 | [`typescript-resend`](services/typescript-resend) | integration | Transactional Email with Resend |
 | [`typescript-sentry`](services/typescript-sentry) | integration | Sentry Error Tracking |

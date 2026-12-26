@@ -1,0 +1,12 @@
+{
+  "$schema": "https://encore.dev/schemas/service.schema.json",
+  "name": "{{name}}",
+  "lang": "typescript",
+  "runtime": "bun",
+  "dev": { "cmd": ["bun", "run", "start"] },
+  "api": {
+    "specs": [
+      { "type": "http", "prefix": "/{{name}}", "name": "{{ident}}" }
+    ]
+  }
+}
