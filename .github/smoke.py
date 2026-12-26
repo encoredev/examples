@@ -76,6 +76,7 @@ PROBES = {
         ("/sample-svc/notes", 202, '"digest"', "-F", "file=@sample-svc/README.md;type=text/plain"),
     ],
     "services/typescript-nextjs": [("/api/entries", 200, '"entries"')],
+    "services/typescript-primitive": [("/sample-svc/estimate", 503, "PrimitiveReadKey")],
     "services/typescript-prisma": [("/sample-svc/users", 200, '"result"')],
     "services/typescript-resend": [
         (

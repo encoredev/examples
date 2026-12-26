@@ -1,0 +1,15 @@
+{
+  "$schema": "../schema.json",
+  "title": "Background job estimates with Primitive",
+  "description": "Check how much compute credit a background job would reserve before you run it. Compare the active version’s estimate with the workspace allowance and project budget without starting a job.",
+  "lang": "typescript",
+  "category": "integration",
+  "framework": "bun",
+  "tags": [
+    "primitive",
+    "background-jobs",
+    "budgets",
+    "http",
+    "secrets"
+  ]
+}
